@@ -141,7 +141,7 @@ function assertItemValid(loadout: LoadoutLike, slot: EquipSlot, item: Item, load
   const career = loadout.career || null;
   if (equipConflictsWithOtherHand(slot, item, main, off)) {
     if (slot === EquipSlot.MAIN_HAND) {
-      throw new Error('Cannot equip a two-handed weapon while an off-hand is equipped');
+      throw new Error(UNEQUIP_OFF_HAND_FIRST);
     }
     throw new Error('Cannot equip an off-hand while a two-handed weapon is equipped in the main hand');
   }

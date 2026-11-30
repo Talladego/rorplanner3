@@ -17,6 +17,7 @@ import * as statsFacade from './statsFacade';
 import { getItemEligibility as getItemEligibilityShared, getTalismanEligibility as getTalismanEligibilityShared, validateItemForCurrentLoadout, validateItemForLoadout, canEquipUniqueItem as canEquipUniqueItemShared } from './equipmentValidation';
 import { getAllowedFilterStats } from './filters';
 import { getBlockInvalidItems } from '../ui/selectorPrefs';
+import { equipConflictsWithOtherHand, UNEQUIP_OFF_HAND_FIRST } from '../../utils/items';
 import * as selectors from './selectors';
 import {
   cloneLoadout as cloneLoadoutMutation,
@@ -209,6 +210,14 @@ export const loadoutService = {
   },
 
   async updateItem(slot: EquipSlot, item: Item | null) {
+    // The two-hand/off-hand pair is refused even when "block invalid items" is off.
+    // Bulk loads (share, import) resolve that pair themselves and must not throw here.
+    if (!this._isCharacterLoading && item && slot === EquipSlot.MAIN_HAND) {
+      const off = loadoutStoreAdapter.getCurrentLoadout()?.items[EquipSlot.OFF_HAND]?.item;
+      if (equipConflictsWithOtherHand(slot, item, null, off)) {
+        throw new Error(UNEQUIP_OFF_HAND_FIRST);
+      }
+    }
     // When importing a character OR when the UI toggle allows invalid selections, bypass validations
     const shouldValidate = !this._isCharacterLoading && getBlockInvalidItems();
     if (shouldValidate && item) {
@@ -231,6 +240,12 @@ export const loadoutService = {
   },
 
   async updateItemForLoadout(loadoutId: string, slot: EquipSlot, item: Item | null) {
+    if (!this._isCharacterLoading && item && slot === EquipSlot.MAIN_HAND) {
+      const off = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[EquipSlot.OFF_HAND]?.item;
+      if (equipConflictsWithOtherHand(slot, item, null, off)) {
+        throw new Error(UNEQUIP_OFF_HAND_FIRST);
+      }
+    }
     const shouldValidate = !this._isCharacterLoading && getBlockInvalidItems();
     if (shouldValidate && item) {
       validateItemForLoadout(loadoutId, slot, item);

@@ -6,6 +6,8 @@ import { initialStats } from '../store/loadout/state';
 import { urlService } from '../services/loadout/urlService';
 import { Career, EquipSlot, ItemType, type Loadout, type LoadoutItem } from '../types';
 import { makeItem } from './factories';
+import { UNEQUIP_OFF_HAND_FIRST } from '../utils/items';
+import { setBlockInvalidItems } from '../services/ui/selectorPrefs';
 
 function resetStore() {
   useLoadoutStore.setState((state) => ({
@@ -55,6 +57,25 @@ describe('two-hand and off-hand store guard', () => {
     const items = loadoutStoreAdapter.getLoadouts().find(l => l.id === id)!.items;
     expect(items[EquipSlot.MAIN_HAND]?.item?.id).toBe('1h');
     expect(items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
+  });
+
+  it('reports the unequip reason when block-invalid is off and does not clear the off-hand', async () => {
+    setBlockInvalidItems(false);
+    try {
+      const id = loadoutService.createLoadout('Test', 40, 80);
+      loadoutStoreAdapter.setCareer(Career.SLAYER);
+      const oneHand = makeItem({ id: '1h', slot: EquipSlot.MAIN_HAND, type: ItemType.SWORD, twoHanded: false });
+      const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
+      const twoHand = makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, twoHanded: true });
+      await loadoutService.updateItemForLoadout(id, EquipSlot.MAIN_HAND, oneHand);
+      await loadoutService.updateItemForLoadout(id, EquipSlot.OFF_HAND, off);
+      await expect(loadoutService.updateItemForLoadout(id, EquipSlot.MAIN_HAND, twoHand)).rejects.toThrow(UNEQUIP_OFF_HAND_FIRST);
+      const items = loadoutStoreAdapter.getLoadouts().find(l => l.id === id)!.items;
+      expect(items[EquipSlot.MAIN_HAND]?.item?.id).toBe('1h');
+      expect(items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
+    } finally {
+      setBlockInvalidItems(true);
+    }
   });
 
   it('refuses an off-hand write in the store while a two-handed main hand is equipped', async () => {
@@ -138,6 +159,7 @@ describe('share link two-hand and off-hand', () => {
   afterEach(() => {
     urlService.getSearchParams = originalGetSearchParams;
     urlService.setAutoUpdateEnabled(originalAuto);
+    urlService.setNavigationHandlingEnabled(false);
     vi.restoreAllMocks();
     loadoutService.endBulkApply();
   });
@@ -195,6 +217,46 @@ describe('share link two-hand and off-hand', () => {
     expect(loaded?.items[EquipSlot.HELM]?.item?.id).toBe('helm');
     expect(calls.indexOf('off')).toBeGreaterThanOrEqual(0);
     expect(calls.indexOf('2h')).toBeGreaterThanOrEqual(0);
+  });
+
+  it('with URL navigation on, a shared two-handed main hand replaces a leftover off-hand', async () => {
+    urlService.setNavigationHandlingEnabled(true);
+    expect(urlService.isNavigationHandlingEnabled()).toBe(true);
+    const id = loadoutService.ensureSideLoadout('A');
+    const stale = makeItem({ id: 'stale-off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD, talismanSlots: 1 });
+    const staleTalisman = makeItem({ id: 'stale-tal', slot: EquipSlot.NONE, type: ItemType.ENHANCEMENT });
+    loadoutStoreAdapter.setItemForLoadout(id, EquipSlot.OFF_HAND, stale);
+    loadoutStoreAdapter.setTalismanForLoadout(id, EquipSlot.OFF_HAND, 0, staleTalisman);
+
+    vi.spyOn(loadoutService, 'getItemWithDetails').mockImplementation(async (itemId: string) => {
+      if (itemId === '2h') {
+        return makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, twoHanded: true });
+      }
+      return null;
+    });
+
+    const items = blankItems();
+    items[EquipSlot.MAIN_HAND] = {
+      item: makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, twoHanded: true }),
+      talismans: [],
+    };
+    const qs = shareQuery({
+      id: 'lo',
+      name: 'lo',
+      career: Career.SLAYER,
+      level: 40,
+      renownRank: 80,
+      items,
+    });
+    urlService.getSearchParams = () => new URLSearchParams(qs);
+    await urlService.handleCompareFromUrl();
+
+    const loaded = loadoutStoreAdapter.getLoadoutForSide('A');
+    expect(loaded?.id).toBe(id);
+    expect(loaded?.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('2h');
+    expect(loaded?.items[EquipSlot.MAIN_HAND]?.item?.twoHanded).toBe(true);
+    expect(loaded?.items[EquipSlot.OFF_HAND]?.item).toBeNull();
+    expect(loaded?.items[EquipSlot.OFF_HAND]?.talismans ?? []).toEqual([]);
   });
 
   it('loads a one-handed main hand and an off-hand from a share link', async () => {
