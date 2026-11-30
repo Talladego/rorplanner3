@@ -132,8 +132,12 @@ export function ResultsList({
         );
         const isDisabled = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || isMainhand2HDisallowedByOffhand || !!offhandPolicyReason || !!cannotUse2HReason;
 
-        const blocked = blockInvalidItems && isDisabled;
-        const blockReason = !blocked
+        // This pair is always labelled and not clickable, even when "block invalid items" is off.
+        const handBlocked = isMainhand2HDisallowedByOffhand;
+        const blocked = handBlocked || (blockInvalidItems && isDisabled);
+        const blockReason = handBlocked
+          ? UNEQUIP_OFF_HAND_FIRST
+          : !blocked
           ? ''
           : isAlreadyEquipped
             ? 'Already equipped (Unique)'
