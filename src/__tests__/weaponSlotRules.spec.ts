@@ -28,14 +28,24 @@ describe('Weapon slot rules', () => {
     expect(lo.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('either1');
   });
 
-  it('blocks off-hand equip when main hand inferred two-handed', async () => {
+  it('blocks off-hand equip when main hand is flagged two-handed', async () => {
     const loadoutId = loadoutService.createLoadout('Test', 40, 80);
     loadoutStoreAdapter.setCareer(Career.SLAYER);
-  // Use high DPS + MAIN_HAND to trigger two-handed inference (see isTwoHandedWeapon heuristics)
-  const twoHand = makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 700, levelRequirement: 40, talismanSlots: 2 });
+    const twoHand = makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 50, levelRequirement: 40, talismanSlots: 2, twoHanded: true });
     await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, twoHand);
     const offHand = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
     await expect(loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, offHand)).rejects.toThrow(/two-handed weapon/i);
+  });
+
+  it('allows off-hand when a high-DPS main hand is not flagged two-handed', async () => {
+    const loadoutId = loadoutService.createLoadout('Test', 40, 80);
+    loadoutStoreAdapter.setCareer(Career.SLAYER);
+    const main = makeItem({ id: 'main-dps', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 700, levelRequirement: 40, talismanSlots: 2, twoHanded: false });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, main);
+    const offHand = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, offHand);
+    const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
+    expect(lo.items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
   });
 
   it('permits off-hand when main hand is one-handed', async () => {

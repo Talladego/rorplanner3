@@ -15,6 +15,7 @@ export function makeItem(params: Partial<Item> & { id: string; slot: EquipSlot }
     renownRankRequirement: params.renownRankRequirement || 0,
     itemLevel: params.itemLevel || 1,
     uniqueEquipped: params.uniqueEquipped || false,
+    twoHanded: params.twoHanded,
     stats: params.stats || [],
     careerRestriction: params.careerRestriction || [Career.SLAYER],
     raceRestriction: params.raceRestriction || [],

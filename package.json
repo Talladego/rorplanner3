@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "fetch:icons": "npx tsx scripts/fetchIcons.ts",
     "codegen": "graphql-codegen --config codegen.ts",
+    "schema:fetch": "node fetch-schema.mjs",
     "generate:base-stats": "npx tsx scripts/generateBaseStats.ts",
     "probe:jewellery3-talismans": "npx tsx scripts/probe-jewellery3-talismans.ts",
     "probe:item": "npx tsx scripts/probe-item.ts",
