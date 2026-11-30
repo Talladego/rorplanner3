@@ -132,7 +132,13 @@ export function ResultsList({
         );
         const isDisabled = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || isMainhand2HDisallowedByOffhand || !!offhandPolicyReason || !!cannotUse2HReason;
 
-        const blocked = blockInvalidItems && isDisabled;
+        // Career, race, two-hander, and every other hard restriction win. The off-hand
+        // sentence is only for a weapon that would equip once the off-hand is empty.
+        const hasOtherBlock = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || !!offhandPolicyReason || !!cannotUse2HReason;
+        const offHandIsSoleBlocker = isMainhand2HDisallowedByOffhand && !hasOtherBlock;
+        // A two-handed row stays explained while an off-hand is slotted. Hard restrictions
+        // keep their own sentence; the off-hand sentence is only the sole blocker.
+        const blocked = isMainhand2HDisallowedByOffhand || (blockInvalidItems && isDisabled);
         const blockReason = !blocked
           ? ''
           : isAlreadyEquipped
@@ -143,16 +149,16 @@ export function ResultsList({
                 ? 'Not usable by this race'
                 : isOffhandDisallowedByTwoHandedMain
                   ? 'Two-handed main-hand equipped'
-                  : isMainhand2HDisallowedByOffhand
-                    ? UNEQUIP_OFF_HAND_FIRST
-                    : offhandPolicyReason
-                      ? offhandPolicyReason
-                      : cannotUse2HReason
-                        ? cannotUse2HReason
-                        : isSlotIncompatible
-                          ? 'Not compatible with this slot'
-                          : isTalismanAlreadySlotted
-                            ? 'Already slotted in this item'
+                  : offhandPolicyReason
+                    ? offhandPolicyReason
+                    : cannotUse2HReason
+                      ? cannotUse2HReason
+                      : isSlotIncompatible
+                        ? 'Not compatible with this slot'
+                        : isTalismanAlreadySlotted
+                          ? 'Already slotted in this item'
+                          : offHandIsSoleBlocker
+                            ? UNEQUIP_OFF_HAND_FIRST
                             : '';
         return (
           <Tooltip key={item.id} item={item as Item} isTalismanTooltip={isTalismanMode} loadoutId={effectiveLoadoutId || undefined}>

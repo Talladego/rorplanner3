@@ -3,6 +3,7 @@ import { Career, Loadout, LoadoutItem, EquipSlot, LoadoutSide } from '../../type
 import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 import { loadoutService } from './loadoutService';
 import { emptyRenownAbilities, isActiveRenownAbilityKey, RENOWN_PACK_KEYS } from './renownConfig';
+import { isTwoHandedWeapon } from '../../utils/items';
 
 export interface DecodedShareLoadout {
 	career: Career | null;
@@ -319,6 +320,18 @@ class UrlService {
 			)));
 			return { slot: row.slot, requestedId, item, talismans };
 		}));
+
+		// A reused side loadout can still hold an off-hand the link does not mention.
+		// Drop that leftover (and its talismans) before writing a two-handed main hand,
+		// so the leftover cannot block the shared weapon. Interactive equips do not do this.
+		const sharedMain = fetched.find((row) => row.slot === EquipSlot.MAIN_HAND)?.item;
+		if (sharedMain && isTwoHandedWeapon(sharedMain)) {
+			const existingOff = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[EquipSlot.OFF_HAND];
+			const hasOff = !!existingOff?.item || (existingOff?.talismans ?? []).some((t) => !!t);
+			if (hasOff) {
+				await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, null);
+			}
+		}
 
 		for (const row of fetched) {
 			if (row.requestedId) {
