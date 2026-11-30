@@ -50,6 +50,8 @@ npm install
 npm run codegen
 ```
 
+To refresh the checked-in schema from the live API first, run `npm run schema:fetch` (see `docs/graphql-codegen.md`), then `npm run codegen`.
+
 3) Start the dev server
 
 ```bash
@@ -96,6 +98,7 @@ codegen.ts              # GraphQL codegen configuration
 | `check` | Combined lint + typecheck gate |
 | `test` / `test:watch` | Run Vitest suite |
 | `codegen` | Regenerate typed GraphQL docs from `graphql/**/*.graphql` |
+| `schema:fetch` | Re-print `src/lib/schema.graphql` from the live API |
 | `generate:base-stats` | Rebuild career base stats generated file |
 | `probe:*` | One‑off debug scripts for item/talisman investigation |
 

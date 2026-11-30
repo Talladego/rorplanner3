@@ -31,6 +31,7 @@ function makeItem(overrides: Partial<any> = {}) {
     renownRankRequirement: overrides.renownRankRequirement ?? 0,
     itemLevel: overrides.itemLevel ?? 1,
     uniqueEquipped: overrides.uniqueEquipped ?? false,
+    twoHanded: overrides.twoHanded ?? false,
     stats: overrides.stats ?? [],
     careerRestriction: overrides.careerRestriction ?? [],
     raceRestriction: overrides.raceRestriction ?? [],
@@ -61,10 +62,20 @@ describe('equipmentValidation', () => {
     useLoadoutStore.setState(s => ({ ...s, currentLoadoutId: id }));
     loadoutStoreAdapter.setCareer(Career.BRIGHT_WIZARD);
     // Equip a two-handed staff in main hand
-    const staff = makeItem({ id: 'staff', type: ItemType.STAFF, slot: EquipSlot.MAIN_HAND, dps: 600, itemLevel: 70, levelRequirement: 40 });
+    const staff = makeItem({ id: 'staff', type: ItemType.STAFF, slot: EquipSlot.MAIN_HAND, dps: 600, itemLevel: 70, levelRequirement: 40, twoHanded: true });
     loadoutStoreAdapter.setItemForLoadout(id, EquipSlot.MAIN_HAND, staff);
     const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.DAGGER });
     expect(() => validateItemForCurrentLoadout(EquipSlot.OFF_HAND, off)).toThrow('off-hand');
+  });
+
+  it('allows off-hand when a staff is not flagged two-handed', () => {
+    const id = loadoutStoreAdapter.createLoadout('Test', 40, 80);
+    useLoadoutStore.setState(s => ({ ...s, currentLoadoutId: id }));
+    loadoutStoreAdapter.setCareer(Career.SLAYER);
+    const staff = makeItem({ id: 'staff', type: ItemType.STAFF, slot: EquipSlot.MAIN_HAND, dps: 600, itemLevel: 70, levelRequirement: 40, twoHanded: false });
+    loadoutStoreAdapter.setItemForLoadout(id, EquipSlot.MAIN_HAND, staff);
+    const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.DAGGER });
+    expect(() => validateItemForCurrentLoadout(EquipSlot.OFF_HAND, off)).not.toThrow();
   });
 
   it('getTalismanEligibility detects duplicate earlier talisman on same item', () => {
