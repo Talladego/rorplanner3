@@ -3,6 +3,7 @@ import { EquipSlot, type Career, type Item, type Loadout, type LoadoutSide, type
 import { createInitialLoadout } from './state';
 import { emptyRenownAbilities } from '../../services/loadout/renownConfig';
 import * as sel from './selectors';
+import { equipConflictsWithOtherHand, isTwoHandedWeapon } from '../../utils/items';
 import type { StoreApi } from 'zustand';
 
 /** Minimal store shape needed by action builders (avoids circular import with loadoutStore). */
@@ -141,6 +142,10 @@ export function buildActions(set: SetState, get: GetState) {
     setItem: (slot: EquipSlot, item: Item | null) => set((state: any) => {
       const current = state.getCurrentLoadout();
       if (!current) return state;
+      // Refuse the write. Do not clear the other hand to make the pair legal.
+      if (equipConflictsWithOtherHand(slot, item, current.items[EquipSlot.MAIN_HAND]?.item, current.items[EquipSlot.OFF_HAND]?.item)) {
+        return state;
+      }
       const newItems = { ...current.items } as Loadout['items'];
       newItems[slot] = { ...newItems[slot], item };
       newItems[slot].talismans = item ? new Array(item.talismanSlots).fill(null) : [];
@@ -151,6 +156,8 @@ export function buildActions(set: SetState, get: GetState) {
     setTalisman: (slot: EquipSlot, index: number, talisman: Item | null) => set((state: any) => {
       const current = state.getCurrentLoadout();
       if (!current) return state;
+      // A refused hand write leaves the slot empty; don't hang talismans on it.
+      if (!current.items[slot]?.item) return state;
       const newItems = { ...current.items } as Loadout['items'];
       const talismans = [...newItems[slot].talismans];
       talismans[index] = talisman;
@@ -162,6 +169,9 @@ export function buildActions(set: SetState, get: GetState) {
     setItemForLoadout: (loadoutId: string, slot: EquipSlot, item: Item | null) => set((state: any) => {
       const target = state.loadouts.find((l: Loadout) => l.id === loadoutId) as Loadout | undefined;
       if (!target) return state;
+      if (equipConflictsWithOtherHand(slot, item, target.items[EquipSlot.MAIN_HAND]?.item, target.items[EquipSlot.OFF_HAND]?.item)) {
+        return state;
+      }
       const newItems = { ...target.items } as Loadout['items'];
       newItems[slot] = { ...newItems[slot], item };
       newItems[slot].talismans = item ? new Array(item.talismanSlots).fill(null) : [];
@@ -172,6 +182,7 @@ export function buildActions(set: SetState, get: GetState) {
     setTalismanForLoadout: (loadoutId: string, slot: EquipSlot, index: number, talisman: Item | null) => set((state: any) => {
       const target = state.loadouts.find((l: Loadout) => l.id === loadoutId) as Loadout | undefined;
       if (!target) return state;
+      if (!target.items[slot]?.item) return state;
       const newItems = { ...target.items } as Loadout['items'];
       const talismans = [...newItems[slot].talismans];
       talismans[index] = talisman;
@@ -198,6 +209,12 @@ export function buildActions(set: SetState, get: GetState) {
           talismans: data?.talismans ? data.talismans.slice() : [],
         };
       });
+      // A copied snapshot is one write, not an interactive equip. Keep the two-handed
+      // weapon and drop the off-hand so the copy cannot introduce the illegal pair.
+      const copiedMain = items[EquipSlot.MAIN_HAND]?.item ?? null;
+      if (copiedMain && isTwoHandedWeapon(copiedMain) && items[EquipSlot.OFF_HAND]?.item) {
+        items[EquipSlot.OFF_HAND] = { item: null, talismans: [] };
+      }
       const renownAbilities = {
         ...emptyRenownAbilities(),
         ...(source.renownAbilities || {}),

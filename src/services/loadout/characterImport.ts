@@ -6,6 +6,7 @@ import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 import { GetCharactersDocument, GetCharacterDocument, type GetCharactersQuery, type GetCharacterQuery } from '../../generated/graphql';
 import { EquipSlot } from '../../types';
 import type { Career, Item, LoadoutItem, LoadoutSide } from '../../types';
+import { compareSlotsForHandConflict, UNEQUIP_OFF_HAND_FIRST } from '../../utils/items';
 
 export interface CharacterImportContext {
   // Side + loadout lifecycle
@@ -173,19 +174,34 @@ export async function importFromCharacter(
     ctx.resetRenownAbilitiesForLoadout(loadoutId);
 
     // Set items (skip trophy slots). Skip incompatible slots instead of aborting entire import.
+    // Main hand is applied before off-hand. When both are present and the main hand is
+    // two-handed, the off-hand write is refused and the two-handed weapon is kept.
     const skipped: Array<{ slot: string; itemId?: string; reason: string }> = [];
     const useExplicitLoadoutMutations = !!opts?.preCreatedLoadoutId;
-    for (const [slot, loadoutItem] of Object.entries(items)) {
+    const orderedItems = Object.entries(items).sort(([a], [b]) => compareSlotsForHandConflict(a, b));
+    for (const [slot, loadoutItem] of orderedItems) {
       if (slot.startsWith('TROPHY')) continue;
       try {
-        if ((loadoutItem as LoadoutItem).item) {
+        const equipped = (loadoutItem as LoadoutItem).item;
+        if (equipped) {
           if (useExplicitLoadoutMutations) {
-            await ctx.updateItemForLoadout(loadoutId!, slot as EquipSlot, (loadoutItem as LoadoutItem).item!);
+            await ctx.updateItemForLoadout(loadoutId!, slot as EquipSlot, equipped);
           } else {
-            await ctx.updateItem(slot as EquipSlot, (loadoutItem as LoadoutItem).item!);
+            await ctx.updateItem(slot as EquipSlot, equipped);
+          }
+          const placedId = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[slot as EquipSlot]?.item?.id ?? null;
+          if (placedId !== equipped.id) {
+            skipped.push({
+              slot,
+              itemId: equipped.id,
+              reason: slot === EquipSlot.OFF_HAND
+                ? 'Cannot equip an off-hand while a two-handed weapon is equipped in the main hand'
+                : UNEQUIP_OFF_HAND_FIRST,
+            });
+            continue;
           }
         }
-        if ((loadoutItem as LoadoutItem).item && (loadoutItem as LoadoutItem).talismans && Array.isArray((loadoutItem as LoadoutItem).talismans)) {
+        if (equipped && (loadoutItem as LoadoutItem).talismans && Array.isArray((loadoutItem as LoadoutItem).talismans)) {
           for (let index = 0; index < (loadoutItem as LoadoutItem).talismans.length; index++) {
             const talisman = (loadoutItem as LoadoutItem).talismans[index];
             if (talisman) {
