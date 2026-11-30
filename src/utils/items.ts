@@ -39,6 +39,31 @@ export function isTwoHandedWeapon(item: Pick<Item, 'slot' | 'type' | 'twoHanded'
   return slot === 'MAIN_HAND';
 }
 
+/** Shown on a two-handed main-hand row while an off-hand item is already slotted. */
+export const UNEQUIP_OFF_HAND_FIRST = 'Unequip your off-hand first';
+
+type HandItem = Pick<Item, 'slot' | 'type' | 'twoHanded'> | null | undefined;
+
+/**
+ * True when writing `item` into `slot` would leave a two-handed main hand beside an off-hand item.
+ * Clearing a slot (`item` null) is never a conflict. The caller refuses the write and leaves the other hand alone.
+ */
+export function equipConflictsWithOtherHand(slot: string, item: HandItem, main: HandItem, off: unknown): boolean {
+  if (!item) return false;
+  if (slot === 'MAIN_HAND') return isTwoHandedWeapon(item) && !!off;
+  if (slot === 'OFF_HAND') return !!main && isTwoHandedWeapon(main);
+  return false;
+}
+
+/**
+ * Bulk loads apply main hand before off-hand. A two-handed main hand then wins,
+ * and the off-hand write is the one that is refused.
+ */
+export function compareSlotsForHandConflict(a: string, b: string): number {
+  const rank = (slot: string) => (slot === 'MAIN_HAND' ? 0 : slot === 'OFF_HAND' ? 1 : 2);
+  return rank(a) - rank(b);
+}
+
 export function isOneHandedWeapon(item: { slot?: string; type?: string } | null | undefined): boolean {
   if (!item) return false;
   const slot = item.slot || '';
