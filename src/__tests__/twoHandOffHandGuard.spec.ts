@@ -4,7 +4,7 @@ import { loadoutStoreAdapter } from '../store/loadout/loadoutStoreAdapter';
 import { useLoadoutStore } from '../store/loadout/loadoutStore';
 import { initialStats } from '../store/loadout/state';
 import { urlService } from '../services/loadout/urlService';
-import { Career, EquipSlot, ItemType, type Loadout, type LoadoutItem } from '../types';
+import { Career, EquipSlot, ItemType, Race, type Loadout, type LoadoutItem } from '../types';
 import { makeItem } from './factories';
 import { UNEQUIP_OFF_HAND_FIRST } from '../utils/items';
 import { setBlockInvalidItems } from '../services/ui/selectorPrefs';
@@ -72,6 +72,37 @@ describe('two-hand and off-hand store guard', () => {
       await expect(loadoutService.updateItemForLoadout(id, EquipSlot.MAIN_HAND, twoHand)).rejects.toThrow(UNEQUIP_OFF_HAND_FIRST);
       const items = loadoutStoreAdapter.getLoadouts().find(l => l.id === id)!.items;
       expect(items[EquipSlot.MAIN_HAND]?.item?.id).toBe('1h');
+      expect(items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
+    } finally {
+      setBlockInvalidItems(true);
+    }
+  });
+
+  it('reports the career or race reason when that, not the off-hand, is why a two-hander cannot equip', async () => {
+    setBlockInvalidItems(false);
+    try {
+      const id = loadoutService.createLoadout('Test', 40, 80);
+      loadoutStoreAdapter.setCareer(Career.SLAYER);
+      const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
+      await loadoutService.updateItemForLoadout(id, EquipSlot.OFF_HAND, off);
+      const careerLocked = makeItem({
+        id: 'career-2h',
+        slot: EquipSlot.MAIN_HAND,
+        type: ItemType.AXE,
+        twoHanded: true,
+        careerRestriction: [Career.CHOPPA],
+      });
+      await expect(loadoutService.updateItemForLoadout(id, EquipSlot.MAIN_HAND, careerLocked)).rejects.toThrow('Not usable by this career');
+      const raceLocked = makeItem({
+        id: 'race-2h',
+        slot: EquipSlot.MAIN_HAND,
+        type: ItemType.AXE,
+        twoHanded: true,
+        raceRestriction: [Race.EMPIRE],
+      });
+      await expect(loadoutService.updateItemForLoadout(id, EquipSlot.MAIN_HAND, raceLocked)).rejects.toThrow('Not usable by this race');
+      const items = loadoutStoreAdapter.getLoadouts().find(l => l.id === id)!.items;
+      expect(items[EquipSlot.MAIN_HAND]?.item).toBeNull();
       expect(items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
     } finally {
       setBlockInvalidItems(true);
