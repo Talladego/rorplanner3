@@ -58,4 +58,53 @@ describe('Weapon slot rules', () => {
     const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
     expect(lo.items[EquipSlot.OFF_HAND]?.item?.id).toBe('off1');
   });
+
+  it('blocks a two-handed main hand while an off-hand is equipped and leaves both slots unchanged', async () => {
+    const loadoutId = loadoutService.createLoadout('Test', 40, 80);
+    loadoutStoreAdapter.setCareer(Career.SLAYER);
+    const oneHand = makeItem({ id: '1h', slot: EquipSlot.MAIN_HAND, type: ItemType.SWORD, twoHanded: false });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, oneHand);
+    const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, off);
+    const twoHand = makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 50, twoHanded: true });
+    await expect(loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, twoHand)).rejects.toThrow(/off-hand/i);
+    const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
+    expect(lo.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('1h');
+    expect(lo.items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
+  });
+
+  it('allows a two-handed main hand when the off-hand is empty', async () => {
+    const loadoutId = loadoutService.createLoadout('Test', 40, 80);
+    loadoutStoreAdapter.setCareer(Career.SLAYER);
+    const twoHand = makeItem({ id: '2h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 50, twoHanded: true });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, twoHand);
+    const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
+    expect(lo.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('2h');
+    expect(lo.items[EquipSlot.OFF_HAND]?.item).toBeNull();
+  });
+
+  it('still equips a one-handed weapon while an off-hand is present', async () => {
+    const loadoutId = loadoutService.createLoadout('Test', 40, 80);
+    loadoutStoreAdapter.setCareer(Career.SLAYER);
+    const off = makeItem({ id: 'off', slot: EquipSlot.OFF_HAND, type: ItemType.SWORD });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, off);
+    const oneHand = makeItem({ id: '1h', slot: EquipSlot.MAIN_HAND, type: ItemType.AXE, dps: 700, twoHanded: false });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, oneHand);
+    const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
+    expect(lo.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('1h');
+    expect(lo.items[EquipSlot.MAIN_HAND]?.item?.twoHanded).toBe(false);
+    expect(lo.items[EquipSlot.OFF_HAND]?.item?.id).toBe('off');
+  });
+
+  it('keeps staff-only careers requiring a staff, and still accepts a two-handed staff in an empty off-hand', async () => {
+    const loadoutId = loadoutService.createLoadout('Test', 40, 80);
+    loadoutStoreAdapter.setCareer(Career.BRIGHT_WIZARD);
+    const sword = makeItem({ id: 'sword', slot: EquipSlot.MAIN_HAND, type: ItemType.SWORD, twoHanded: false, careerRestriction: [Career.BRIGHT_WIZARD] });
+    await expect(loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, sword)).rejects.toThrow(/two-handed staff/i);
+    const staff = makeItem({ id: 'staff', slot: EquipSlot.MAIN_HAND, type: ItemType.STAFF, dps: 50, twoHanded: true, careerRestriction: [Career.BRIGHT_WIZARD] });
+    await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.MAIN_HAND, staff);
+    const lo = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)!;
+    expect(lo.items[EquipSlot.MAIN_HAND]?.item?.id).toBe('staff');
+    expect(lo.items[EquipSlot.OFF_HAND]?.item).toBeNull();
+  });
 });

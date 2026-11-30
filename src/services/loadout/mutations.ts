@@ -1,6 +1,7 @@
 import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 import { loadoutEventEmitter } from './loadoutEventEmitter';
 import { EquipSlot, Career, Item, LoadoutSide } from '../../types';
+import { compareSlotsForHandConflict } from '../../utils/items';
 
 /**
  * Clone an existing loadout, including items and talismans, and emit a LOADOUT_CREATED event.
@@ -25,14 +26,19 @@ export function cloneLoadout(sourceId: string, name?: string): string {
       loadoutStoreAdapter.setRenownAbilityLevelForLoadout(newId, ab, lvl);
     });
   }
-  Object.entries(src.items).forEach(([slot, data]) => {
-    loadoutStoreAdapter.setItemForLoadout(newId, slot as EquipSlot, data.item);
-    if (data.talismans) {
-      data.talismans.forEach((t, idx) => {
-        loadoutStoreAdapter.setTalismanForLoadout(newId, slot as EquipSlot, idx, t);
-      });
-    }
-  });
+  // Main hand first, so a two-handed weapon is kept and a conflicting off-hand is refused.
+  Object.entries(src.items)
+    .sort(([a], [b]) => compareSlotsForHandConflict(a, b))
+    .forEach(([slot, data]) => {
+      loadoutStoreAdapter.setItemForLoadout(newId, slot as EquipSlot, data.item);
+      const placedId = loadoutStoreAdapter.getLoadouts().find(l => l.id === newId)?.items[slot as EquipSlot]?.item?.id ?? null;
+      if (data.item && placedId !== data.item.id) return;
+      if (data.talismans) {
+        data.talismans.forEach((t, idx) => {
+          loadoutStoreAdapter.setTalismanForLoadout(newId, slot as EquipSlot, idx, t);
+        });
+      }
+    });
   loadoutEventEmitter.emit({
     type: 'LOADOUT_CREATED',
     payload: { loadoutId: newId, name: name || `${src.name} (Copy)` },

@@ -2,7 +2,7 @@
 import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 import * as selectors from './selectors';
 import { EquipSlot, Item, Career, CAREER_RACE_MAPPING } from '../../types';
-import { isTwoHandedWeapon } from '../../utils/items';
+import { equipConflictsWithOtherHand, isTwoHandedWeapon, UNEQUIP_OFF_HAND_FIRST } from '../../utils/items';
 import { getOffhandBlockReason, STAFF_ONLY_CAREERS, TWO_H_ONLY_CAREERS, CANNOT_USE_2H_MELEE } from '../../constants/careerWeaponRules';
 
 export function isUniqueItemAlreadyEquippedInLoadout(itemId: string, loadoutId?: string): boolean {
@@ -54,12 +54,18 @@ export function getItemEligibility(slot: EquipSlot, item: Item | null, loadoutId
   }
   if (slot === EquipSlot.OFF_HAND) {
     const main = loadout.items[EquipSlot.MAIN_HAND]?.item || null;
-    if (main && isTwoHandedWeapon(main)) {
+    if (equipConflictsWithOtherHand(slot, item, main, null)) {
       reasons.push('Two-handed main-hand equipped');
     }
     if (career) {
       const r = getOffhandBlockReason(career, item);
       if (r) reasons.push(r);
+    }
+  }
+  if (slot === EquipSlot.MAIN_HAND) {
+    const off = loadout.items[EquipSlot.OFF_HAND]?.item || null;
+    if (equipConflictsWithOtherHand(slot, item, null, off)) {
+      reasons.push(UNEQUIP_OFF_HAND_FIRST);
     }
   }
   if (slot === EquipSlot.MAIN_HAND && career) {
@@ -129,14 +135,14 @@ function assertItemValid(loadout: LoadoutLike, slot: EquipSlot, item: Item, load
     const ok = item.raceRestriction.some(r => allowedRaces.includes(r));
     if (!ok) throw new Error('Not usable by this race');
   }
-  // Two-handed vs off-hand exclusivity
+  // Two-handed vs off-hand exclusivity. Refuse the incoming write; never clear the other slot.
   const main = loadout.items[EquipSlot.MAIN_HAND]?.item || null;
   const off = loadout.items[EquipSlot.OFF_HAND]?.item || null;
   const career = loadout.career || null;
-  if (slot === EquipSlot.MAIN_HAND && item && isTwoHandedWeapon(item) && off) {
-    throw new Error('Cannot equip a two-handed weapon while an off-hand is equipped');
-  }
-  if (slot === EquipSlot.OFF_HAND && item && main && isTwoHandedWeapon(main)) {
+  if (equipConflictsWithOtherHand(slot, item, main, off)) {
+    if (slot === EquipSlot.MAIN_HAND) {
+      throw new Error('Cannot equip a two-handed weapon while an off-hand is equipped');
+    }
     throw new Error('Cannot equip an off-hand while a two-handed weapon is equipped in the main hand');
   }
   if (slot === EquipSlot.OFF_HAND && item && career) {
