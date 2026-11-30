@@ -11,6 +11,10 @@ const importedItem = {
   dps: 50,
 };
 
+const importedOffHand = {
+  include: false,
+};
+
 vi.mock('../lib/apollo-client', () => {
   return {
     default: {
@@ -62,6 +66,57 @@ vi.mock('../lib/apollo-client', () => {
                     },
                     talismans: [],
                   },
+                  ...(importedOffHand.include ? [{
+                    equipSlot: 'OFF_HAND',
+                    item: {
+                      id: 'off-1',
+                      name: 'Side Blade',
+                      description: '',
+                      type: 'SWORD',
+                      slot: 'OFF_HAND',
+                      rarity: 'RARE',
+                      armor: 0,
+                      dps: 20,
+                      speed: 40,
+                      levelRequirement: 40,
+                      renownRankRequirement: 0,
+                      itemLevel: 40,
+                      uniqueEquipped: false,
+                      twoHanded: false,
+                      stats: [],
+                      careerRestriction: [],
+                      raceRestriction: [],
+                      iconUrl: '',
+                      talismanSlots: 1,
+                      itemSet: null,
+                      abilities: [],
+                      buffs: [],
+                    },
+                    talismans: [{
+                      id: 'tal-off',
+                      name: 'Off Talisman',
+                      description: '',
+                      type: 'ENHANCEMENT',
+                      slot: 'NONE',
+                      rarity: 'COMMON',
+                      armor: 0,
+                      dps: 0,
+                      speed: 0,
+                      levelRequirement: 1,
+                      renownRankRequirement: 0,
+                      itemLevel: 1,
+                      uniqueEquipped: false,
+                      twoHanded: false,
+                      stats: [],
+                      careerRestriction: [],
+                      raceRestriction: [],
+                      iconUrl: '',
+                      talismanSlots: 0,
+                      itemSet: null,
+                      abilities: [],
+                      buffs: [],
+                    }],
+                  }] : []),
                 ],
               },
             },
@@ -89,6 +144,7 @@ describe('character import twoHanded', () => {
     resetStore();
     importedItem.twoHanded = true;
     importedItem.dps = 50;
+    importedOffHand.include = false;
   });
   afterEach(() => {
     vi.clearAllMocks();
@@ -108,5 +164,26 @@ describe('character import twoHanded', () => {
     const item = loadoutStoreAdapter.getCurrentLoadout()?.items[EquipSlot.MAIN_HAND]?.item;
     expect(item?.dps).toBe(700);
     expect(item?.twoHanded).toBe(false);
+  });
+
+  it('keeps a two-handed main hand and skips the off-hand when an import contains both', async () => {
+    importedOffHand.include = true;
+    await loadoutService.loadFromNamedCharacter('Teefz');
+    const items = loadoutStoreAdapter.getCurrentLoadout()?.items;
+    expect(items?.[EquipSlot.MAIN_HAND]?.item?.id).toBe('axe-1');
+    expect(items?.[EquipSlot.MAIN_HAND]?.item?.twoHanded).toBe(true);
+    expect(items?.[EquipSlot.OFF_HAND]?.item).toBeNull();
+    expect(items?.[EquipSlot.OFF_HAND]?.talismans ?? []).toEqual([]);
+  });
+
+  it('imports an off-hand when the main hand is not two-handed', async () => {
+    importedItem.twoHanded = false;
+    importedOffHand.include = true;
+    await loadoutService.loadFromNamedCharacter('Teefz');
+    const items = loadoutStoreAdapter.getCurrentLoadout()?.items;
+    expect(items?.[EquipSlot.MAIN_HAND]?.item?.id).toBe('axe-1');
+    expect(items?.[EquipSlot.MAIN_HAND]?.item?.twoHanded).toBe(false);
+    expect(items?.[EquipSlot.OFF_HAND]?.item?.id).toBe('off-1');
+    expect(items?.[EquipSlot.OFF_HAND]?.talismans?.[0]?.id).toBe('tal-off');
   });
 });
