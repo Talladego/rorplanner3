@@ -13,6 +13,7 @@ query GetItem($id: ID!) {
     renownRankRequirement
     itemLevel
     uniqueEquipped
+    twoHanded
     stats { stat value percentage }
     careerRestriction
     raceRestriction

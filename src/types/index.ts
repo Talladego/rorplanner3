@@ -355,6 +355,8 @@ export interface Item {
   renownRankRequirement: number;
   itemLevel: number;
   uniqueEquipped: boolean;
+  /** API flag. Omitted only on hand-built fixtures; never inferred from DPS. */
+  twoHanded?: boolean;
   stats: ItemStat[];
   careerRestriction: Career[];
   raceRestriction: Race[]; // Array of allowed races
