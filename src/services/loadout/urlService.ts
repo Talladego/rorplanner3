@@ -3,6 +3,7 @@ import { Career, Loadout, LoadoutItem, EquipSlot, LoadoutSide } from '../../type
 import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 import { loadoutService } from './loadoutService';
 import { emptyRenownAbilities, isActiveRenownAbilityKey, RENOWN_PACK_KEYS } from './renownConfig';
+import { isTwoHandedWeapon } from '../../utils/items';
 
 export interface DecodedShareLoadout {
 	career: Career | null;
@@ -295,6 +296,57 @@ class UrlService {
 		return { a, b, activeSide };
 	}
 
+	/**
+	 * Fetch every shared slot in parallel, then write main hand before off-hand.
+	 * A two-handed main hand makes the following off-hand write a no-op, so a link
+	 * that contains both keeps the weapon and drops the off-hand and its talismans.
+	 * Completion order of the fetches must not decide which hand survives.
+	 */
+	private async applySharedItems(
+		loadoutId: string,
+		items: DecodedShareLoadout['items'],
+	): Promise<void> {
+		const rows = Object.entries(items)
+			.filter(([slotKey]) => !slotKey.startsWith('TROPHY'))
+			.map(([slotKey, data]) => ({ slot: slotKey as EquipSlot, data }));
+		const rank = new Map(this.SHARE_SLOT_ORDER.map((slot, index) => [slot, index]));
+		rows.sort((a, b) => (rank.get(a.slot) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.slot) ?? Number.MAX_SAFE_INTEGER));
+
+		const fetched = await Promise.all(rows.map(async (row) => {
+			const requestedId = row.data.item?.id ?? null;
+			const item = requestedId ? await loadoutService.getItemWithDetails(requestedId) : null;
+			const talismans = await Promise.all(row.data.talismans.map(async (t) => (
+				t?.id ? await loadoutService.getItemWithDetails(t.id) : null
+			)));
+			return { slot: row.slot, requestedId, item, talismans };
+		}));
+
+		// A reused side loadout can still hold an off-hand the link does not mention.
+		// Drop that leftover (and its talismans) before writing a two-handed main hand,
+		// so the leftover cannot block the shared weapon. Interactive equips do not do this.
+		const sharedMain = fetched.find((row) => row.slot === EquipSlot.MAIN_HAND)?.item;
+		if (sharedMain && isTwoHandedWeapon(sharedMain)) {
+			const existingOff = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[EquipSlot.OFF_HAND];
+			const hasOff = !!existingOff?.item || (existingOff?.talismans ?? []).some((t) => !!t);
+			if (hasOff) {
+				await loadoutService.updateItemForLoadout(loadoutId, EquipSlot.OFF_HAND, null);
+			}
+		}
+
+		for (const row of fetched) {
+			if (row.requestedId) {
+				await loadoutService.updateItemForLoadout(loadoutId, row.slot, row.item);
+				const placedId = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[row.slot]?.item?.id ?? null;
+				// Refused hand writes leave the previous item (or empty). Don't attach the new talismans.
+				if (placedId !== (row.item?.id ?? null)) continue;
+			}
+			for (let idx = 0; idx < row.talismans.length; idx++) {
+				const tal = row.talismans[idx];
+				if (tal) await loadoutService.updateTalismanForLoadout(loadoutId, row.slot, idx, tal);
+			}
+		}
+	}
+
 	async handleCompareFromUrl(): Promise<void> {
 		const params = this.getSearchParams();
 		const decoded = this.decodeCompareShare();
@@ -326,23 +378,7 @@ class UrlService {
 				});
 				const charAFlag = params.get('loadCharacterA');
 				if (charAFlag) loadoutService.setCharacterStatusForLoadout(aId, true, charAFlag);
-				const perSlotA = Object.entries(a.items)
-					.filter(([slotKey]) => !slotKey.startsWith('TROPHY'))
-					.map(([slotKey, data]) => (async () => {
-					const slot = slotKey as unknown as EquipSlot;
-					if (data.item?.id) {
-						const item = await loadoutService.getItemWithDetails(data.item.id);
-						await loadoutService.updateItemForLoadout(aId, slot, item);
-					}
-					for (let idx = 0; idx < data.talismans.length; idx++) {
-						const t = data.talismans[idx];
-						if (t?.id) {
-							const tal = await loadoutService.getItemWithDetails(t.id);
-							await loadoutService.updateTalismanForLoadout(aId, slot, idx, tal);
-						}
-					}
-				})());
-				await Promise.all(perSlotA);
+				await this.applySharedItems(aId, a.items);
 			} else if (charA) {
 				const aId = await loadoutService.selectSideForEdit('A');
 				loadoutService.assignSideLoadout('A', aId);
@@ -363,23 +399,7 @@ class UrlService {
 				});
 				const charBFlag = params.get('loadCharacterB');
 				if (charBFlag) loadoutService.setCharacterStatusForLoadout(bId, true, charBFlag);
-				const perSlotB = Object.entries(b.items)
-					.filter(([slotKey]) => !slotKey.startsWith('TROPHY'))
-					.map(([slotKey, data]) => (async () => {
-					const slot = slotKey as unknown as EquipSlot;
-					if (data.item?.id) {
-						const item = await loadoutService.getItemWithDetails(data.item.id);
-						await loadoutService.updateItemForLoadout(bId, slot, item);
-					}
-					for (let idx = 0; idx < data.talismans.length; idx++) {
-						const t = data.talismans[idx];
-						if (t?.id) {
-							const tal = await loadoutService.getItemWithDetails(t.id);
-							await loadoutService.updateTalismanForLoadout(bId, slot, idx, tal);
-						}
-					}
-				})());
-				await Promise.all(perSlotB);
+				await this.applySharedItems(bId, b.items);
 			} else if (charB) {
 				const bId = await loadoutService.selectSideForEdit('B');
 				loadoutService.assignSideLoadout('B', bId);

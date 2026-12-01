@@ -13,23 +13,25 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** The `Byte` scalar type represents non-fractional whole numeric values. Byte can represent values between 0 and 255. */
+  /** The `Byte` scalar type represents a signed 8-bit integer. */
   Byte: { input: any; output: any; }
-  /** The `DateTime` scalar represents an ISO-8601 compliant date time type. */
+  /** The `DateTime` scalar type represents a date and time with time zone offset information. */
   DateTime: { input: any; output: any; }
-  /** The `Long` scalar type represents non-fractional signed whole 64-bit numeric values. Long can represent values between -(2^63) and 2^63 - 1. */
+  /** The `Duration` scalar type represents a duration of time. */
+  Duration: { input: any; output: any; }
+  /** The `Long` scalar type represents a signed 64-bit integer. */
   Long: { input: any; output: any; }
-  /** The NonNegativeInt scalar type represents a unsigned 32-bit numeric non-fractional value equal to or greater than 0. */
-  NonNegativeInt: { input: any; output: any; }
-  /** The `Short` scalar type represents non-fractional signed whole 16-bit numeric values. Short can represent values between -(2^15) and 2^15 - 1. */
+  /** The `Short` scalar type represents a signed 16-bit integer. */
   Short: { input: any; output: any; }
+  /** The `URL` scalar type represents a Uniform Resource Locator (URL) as defined by RFC 3986. */
   URL: { input: any; output: any; }
-  UUID: { input: any; output: any; }
-  /** The UnsignedInt scalar type represents a unsigned 32-bit numeric non-fractional value greater than or equal to 0. */
+  /** The `UnsignedByte` scalar type represents an unsigned 8-bit integer. */
+  UnsignedByte: { input: any; output: any; }
+  /** The `UnsignedInt` scalar type represents an unsigned 32-bit integer. */
   UnsignedInt: { input: any; output: any; }
-  /** The UnsignedLong scalar type represents a unsigned 64-bit numeric non-fractional value greater than or equal to 0. */
+  /** The `UnsignedLong` scalar type represents an unsigned 64-bit integer. */
   UnsignedLong: { input: any; output: any; }
-  /** The UnsignedShort scalar type represents a unsigned 16-bit numeric non-fractional value greater than or equal to 0. */
+  /** The `UnsignedShort` scalar type represents an unsigned 16-bit integer. */
   UnsignedShort: { input: any; output: any; }
 };
 
@@ -38,7 +40,7 @@ export type Ability = SearchContent & {
   /** @deprecated Use 'info' field instead. */
   readonly abilityType: AbilityType;
   /** @deprecated Use 'info' field instead. */
-  readonly actionPointCost: Scalars['Byte']['output'];
+  readonly actionPointCost: Scalars['UnsignedByte']['output'];
   /** @deprecated Use 'info' field instead. */
   readonly castTime: Scalars['UnsignedInt']['output'];
   /** @deprecated Use 'info' field instead. */
@@ -51,44 +53,52 @@ export type Ability = SearchContent & {
   /** @deprecated Use 'info' field instead. */
   readonly labels: ReadonlyArray<Maybe<Scalars['String']['output']>>;
   /** @deprecated Use 'info' field instead. */
-  readonly minLevel: Scalars['Byte']['output'];
+  readonly minLevel: Scalars['UnsignedByte']['output'];
   /** @deprecated Use 'info' field instead. */
   readonly minRange: Scalars['UnsignedShort']['output'];
   /** @deprecated Use 'info' field instead. */
   readonly moraleCost: Scalars['UnsignedShort']['output'];
   /** @deprecated Use 'info' field instead. */
-  readonly moraleLevel: Scalars['Byte']['output'];
-  /** @deprecated Use 'info' field instead. */
+  readonly moraleLevel: Scalars['UnsignedByte']['output'];
   readonly name?: Maybe<Scalars['String']['output']>;
   /** @deprecated Use 'info' field instead. */
   readonly range: Scalars['UnsignedShort']['output'];
   /** @deprecated Use 'info' field instead. */
-  readonly specialization: Scalars['Byte']['output'];
+  readonly specialization: Scalars['UnsignedByte']['output'];
 };
 
 export type AbilityInfo = SearchContent & {
   readonly __typename?: 'AbilityInfo';
   readonly abilityType: AbilityType;
-  readonly actionPointCost: Scalars['Byte']['output'];
+  readonly actionPointCost: Scalars['UnsignedByte']['output'];
   readonly castTime: Scalars['UnsignedInt']['output'];
   readonly cooldown: Scalars['UnsignedInt']['output'];
   readonly description?: Maybe<Scalars['String']['output']>;
   readonly iconUrl: Scalars['String']['output'];
   readonly id: Scalars['ID']['output'];
   readonly labels: ReadonlyArray<Maybe<Scalars['String']['output']>>;
-  readonly minLevel: Scalars['Byte']['output'];
+  readonly minLevel: Scalars['UnsignedByte']['output'];
   readonly minRange: Scalars['UnsignedShort']['output'];
   readonly moraleCost: Scalars['UnsignedShort']['output'];
-  readonly moraleLevel: Scalars['Byte']['output'];
+  readonly moraleLevel: Scalars['UnsignedByte']['output'];
   readonly name?: Maybe<Scalars['String']['output']>;
   readonly range: Scalars['UnsignedShort']['output'];
   /** Mastery path */
-  readonly specialization: Scalars['Byte']['output'];
+  readonly specialization: Scalars['UnsignedByte']['output'];
 };
 
 
 export type AbilityInfoDescriptionArgs = {
   stats: CharacterStatsInput;
+};
+
+/** Ability information */
+export type AbilityKillDamage = {
+  readonly __typename?: 'AbilityKillDamage';
+  /** Ability information, if null it was auto attack damage */
+  readonly ability?: Maybe<AbilityInfo>;
+  /** Total damage dealt by this ability */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
 };
 
 export type AbilityType =
@@ -109,6 +119,18 @@ export type AbilityType =
   | 'TACTIC'
   | 'TAUNT_GUARD';
 
+export type ActiveCharactersPoint = {
+  readonly __typename?: 'ActiveCharactersPoint';
+  /** Number of active Destruction characters */
+  readonly destruction: Scalars['Int']['output'];
+  /** Start of the hour (UTC) */
+  readonly hour: Scalars['DateTime']['output'];
+  /** Number of active Order characters */
+  readonly order: Scalars['Int']['output'];
+  /** Number of active characters */
+  readonly total: Scalars['Int']['output'];
+};
+
 /** Player Archetypes */
 export type Archetype =
   | 'HEALER'
@@ -122,33 +144,74 @@ export type Attacker = {
   /** Character information */
   readonly character: Character;
   /** Amount of the total damage done by this attacker */
-  readonly damagePercent: Scalars['Byte']['output'];
+  readonly damagePercent: Scalars['UnsignedByte']['output'];
   /** Guild at the time of the kill */
   readonly guild?: Maybe<Guild>;
   /** Level at the time of the kill */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Renown rank at the time of the kill */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
+};
+
+export type BattlefieldObjective = Location & SearchContent & {
+  readonly __typename?: 'BattlefieldObjective';
+  /** The unique identifier of the battlefield objective. */
+  readonly id: Scalars['ID']['output'];
+  readonly name: Scalars['String']['output'];
+  readonly position: Position;
+};
+
+/** A battlefield objective's pin on a zone's map */
+export type BattlefieldObjectiveMapPoint = Location & MapPoint & {
+  readonly __typename?: 'BattlefieldObjectiveMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** The battlefield objective */
+  readonly objective?: Maybe<BattlefieldObjective>;
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+};
+
+/** A bomb target's pin on a zone's map */
+export type BombTargetMapPoint = Location & MapPoint & {
+  readonly __typename?: 'BombTargetMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Number of the point in its zone (its id in mappoints.xml) */
+  readonly number: Scalars['UnsignedShort']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+  /** Realm of the bomb target; NEUTRAL is both */
+  readonly realm?: Maybe<Realm>;
 };
 
 export type BooleanOperationFilterInput = {
   readonly eq?: InputMaybe<Scalars['Boolean']['input']>;
   readonly neq?: InputMaybe<Scalars['Boolean']['input']>;
-};
-
-export type ByteOperationFilterInput = {
-  readonly eq?: InputMaybe<Scalars['Byte']['input']>;
-  readonly gt?: InputMaybe<Scalars['Byte']['input']>;
-  readonly gte?: InputMaybe<Scalars['Byte']['input']>;
-  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['Byte']['input']>>>;
-  readonly lt?: InputMaybe<Scalars['Byte']['input']>;
-  readonly lte?: InputMaybe<Scalars['Byte']['input']>;
-  readonly neq?: InputMaybe<Scalars['Byte']['input']>;
-  readonly ngt?: InputMaybe<Scalars['Byte']['input']>;
-  readonly ngte?: InputMaybe<Scalars['Byte']['input']>;
-  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['Byte']['input']>>>;
-  readonly nlt?: InputMaybe<Scalars['Byte']['input']>;
-  readonly nlte?: InputMaybe<Scalars['Byte']['input']>;
 };
 
 /** Player Careers */
@@ -272,64 +335,71 @@ export type CareerMaskOperationFilterInput = {
 export type Chapter = SearchContent & {
   readonly __typename?: 'Chapter';
   readonly id: Scalars['ID']['output'];
-  readonly influenceRewards: ReadonlyArray<ChapterInfluenceReward>;
   readonly name?: Maybe<Scalars['String']['output']>;
-  readonly position: Position;
-  readonly rank: Scalars['UnsignedInt']['output'];
+  /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
+  readonly rewards: ReadonlyArray<ChapterInfluenceReward>;
 };
 
-export type ChapterFilterInput = {
-  readonly and?: InputMaybe<ReadonlyArray<ChapterFilterInput>>;
-  /** Name */
-  readonly name?: InputMaybe<StringOperationFilterInput>;
-  readonly or?: InputMaybe<ReadonlyArray<ChapterFilterInput>>;
-  /** Zone */
-  readonly rank?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  /** Zone */
-  readonly zoneId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+
+export type ChapterRewardsArgs = {
+  career?: InputMaybe<Career>;
 };
 
+/** An item offered for reaching a chapter's influence tier; the player takes one of the tier's rewards */
 export type ChapterInfluenceReward = {
   readonly __typename?: 'ChapterInfluenceReward';
+  /** Number of the item given */
   readonly count: Scalars['UnsignedShort']['output'];
   readonly item: Item;
   readonly realm: Realm;
-  readonly tier: Scalars['Byte']['output'];
+  /** Influence tier (1, 2 or 3) that offers it */
+  readonly tier: Scalars['UnsignedByte']['output'];
 };
 
-export type ChapterSortInput = {
-  readonly id?: InputMaybe<SortEnumType>;
-  readonly name?: InputMaybe<SortEnumType>;
-  readonly rank?: InputMaybe<SortEnumType>;
-};
-
-/** A connection to a list of items. */
-export type ChaptersConnection = {
-  readonly __typename?: 'ChaptersConnection';
-  /** A list of edges. */
-  readonly edges?: Maybe<ReadonlyArray<ChaptersEdge>>;
-  /** A flattened list of the nodes. */
-  readonly nodes?: Maybe<ReadonlyArray<Chapter>>;
-  /** Information to aid in pagination. */
-  readonly pageInfo: PageInfo;
-  /** Identifies the total count of items in the connection. */
-  readonly totalCount: Scalars['Int']['output'];
-};
-
-/** An edge in a connection. */
-export type ChaptersEdge = {
-  readonly __typename?: 'ChaptersEdge';
-  /** A cursor for use in pagination. */
-  readonly cursor: Scalars['String']['output'];
-  /** The item at the end of the edge. */
-  readonly node: Chapter;
+/** A chapter's pin on a zone's map */
+export type ChapterMapPoint = Location & MapPoint & {
+  readonly __typename?: 'ChapterMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** Chapter number */
+  readonly chapterNumber: Scalars['UnsignedByte']['output'];
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Number of the point in its zone (its id in mappoints.xml) */
+  readonly number: Scalars['UnsignedShort']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+  /** Race of the chapter; also gives its realm */
+  readonly race?: Maybe<Faction>;
+  /** Highest rank the chapter is for; null is no upper end */
+  readonly rankMax?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Lowest rank the chapter is for */
+  readonly rankMin: Scalars['UnsignedByte']['output'];
+  /** Realm the chapter's ranks are for; NEUTRAL is both */
+  readonly realm?: Maybe<Realm>;
+  /** Services shown on the tooltip */
+  readonly services: ReadonlyArray<HubService>;
 };
 
 /** Info about a character */
 export type Character = SearchContent & {
   readonly __typename?: 'Character';
+  /** Appearance chosen at character creation or the barber (face, hair, colours and racial features), one value each, in the order the client sends them */
+  readonly appearanceTraits: ReadonlyArray<Scalars['Int']['output']>;
   /** Career/Class of the character */
   readonly career: Career;
+  /** Gender (body type) */
+  readonly gender: Gender;
   /** Current Guild membership */
   readonly guildMembership?: Maybe<GuildMember>;
   /** Character Id */
@@ -337,13 +407,23 @@ export type Character = SearchContent & {
   /** Items equipped by the character */
   readonly items: ReadonlyArray<CharacterItem>;
   /** Current Level */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
+  /** Body model chosen at character creation */
+  readonly modelId: Scalars['Int']['output'];
   /** First name */
   readonly name: Scalars['String']['output'];
+  /** Race */
+  readonly race: Race;
   /** Scenario ratings for the character */
   readonly ratings: ReadonlyArray<CharacterRating>;
   /** Current Renown Rank */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
+  /** Whether the character shows its cloak */
+  readonly showCloak: Scalars['Boolean']['output'];
+  /** Whether the character's cloak shows its guild's heraldry */
+  readonly showCloakHeraldry: Scalars['Boolean']['output'];
+  /** Whether the character shows its helm */
+  readonly showHelm: Scalars['Boolean']['output'];
 };
 
 export type CharacterFilterInput = {
@@ -351,21 +431,31 @@ export type CharacterFilterInput = {
   /** Character career */
   readonly careerLine?: InputMaybe<CareerLineOperationFilterInput>;
   /** Character level */
-  readonly level?: InputMaybe<ByteOperationFilterInput>;
+  readonly level?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Character name */
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<CharacterFilterInput>>;
   /** Character renown rank */
-  readonly renownRank?: InputMaybe<ByteOperationFilterInput>;
+  readonly renownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
 };
 
 export type CharacterItem = {
   readonly __typename?: 'CharacterItem';
+  /** Item whose look the equipped item takes instead of its own (its model), as the character is drawn; null when it shows its own */
+  readonly alternateAppearance?: Maybe<Item>;
   /** Slot where the item is equipped */
   readonly equipSlot: EquipSlot;
   /** Item info */
   readonly item: Item;
+  /** Primary dye applied to the item; null when undyed, so it shows the item's basePrimaryDye */
+  readonly primaryDye?: Maybe<Dye>;
+  /** Secondary dye applied to the item; null when undyed, so it shows the item's baseSecondaryDye */
+  readonly secondaryDye?: Maybe<Dye>;
   readonly talismans: ReadonlyArray<Item>;
+  /** Where on the character a trophy is attached, as the client numbers them; null off trophy slots */
+  readonly trophyLocation?: Maybe<Scalars['Int']['output']>;
+  /** Which attachment point of the trophy location it hangs from; null off trophy slots */
+  readonly trophyLocationIndex?: Maybe<Scalars['Int']['output']>;
 };
 
 /** Info about a quest objective */
@@ -386,11 +476,11 @@ export type CharacterRating = {
 
 export type CharacterRatingFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<CharacterRatingFilterInput>>;
-  readonly characterId?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly characterId?: InputMaybe<IdOperationFilterInput>;
   readonly mu?: InputMaybe<FloatOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<CharacterRatingFilterInput>>;
   readonly ratingType?: InputMaybe<RatingTypeOperationFilterInput>;
-  readonly seasonId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly seasonId?: InputMaybe<IdOperationFilterInput>;
   readonly sigma?: InputMaybe<FloatOperationFilterInput>;
 };
 
@@ -438,7 +528,13 @@ export type CharacterStatsInput = {
   /** Intelligence */
   readonly intelligence: Scalars['Int']['input'];
   /** Ability Level */
-  readonly level: Scalars['Byte']['input'];
+  readonly level: Scalars['UnsignedByte']['input'];
+  /** Main hand weapon DPS */
+  readonly mainHand: Scalars['Float']['input'];
+  /** Off hand weapon DPS */
+  readonly offHand: Scalars['Float']['input'];
+  /** Ranged weapon DPS */
+  readonly ranged: Scalars['Float']['input'];
   /** Strength */
   readonly strength: Scalars['Int']['input'];
   /** Willpower */
@@ -474,6 +570,21 @@ export type CitySiegeEvent = Event & {
   readonly startTime: Scalars['DateTime']['output'];
 };
 
+/** A colour as red, green and blue (0-255) and an intensity */
+export type ColorValue = {
+  readonly __typename?: 'ColorValue';
+  /** Blue, 0-255 */
+  readonly blue: Scalars['Int']['output'];
+  /** Green, 0-255 */
+  readonly green: Scalars['Int']['output'];
+  /** Red, green and blue as #rrggbb */
+  readonly hex: Scalars['String']['output'];
+  /** Intensity, as the client data gives it */
+  readonly intensity: Scalars['Int']['output'];
+  /** Red, 0-255 */
+  readonly red: Scalars['Int']['output'];
+};
+
 export type CraftingItemType =
   | 'CONTAINER'
   | 'CONTAINER_DYE'
@@ -496,8 +607,6 @@ export type CraftingItemType =
 
 export type Creature = SearchContent & {
   readonly __typename?: 'Creature';
-  readonly creatureSubType: CreatureSubType;
-  readonly creatureType: CreatureType;
   readonly id: Scalars['ID']['output'];
   readonly modelName: Scalars['String']['output'];
   readonly name: Scalars['String']['output'];
@@ -505,6 +614,7 @@ export type Creature = SearchContent & {
   readonly questsStarter: ReadonlyArray<Quest>;
   readonly realm?: Maybe<Realm>;
   readonly spawns: ReadonlyArray<CreatureSpawn>;
+  readonly title?: Maybe<CreatureTitle>;
   /** Items sold by this creature */
   readonly vendorItems?: Maybe<VendorItemsConnection>;
 };
@@ -519,24 +629,42 @@ export type CreatureVendorItemsArgs = {
 
 export type CreatureFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<CreatureFilterInput>>;
-  /** Sub Type */
-  readonly creatureSubType?: InputMaybe<CreatureSubTypesOperationFilterInput>;
-  /** Type */
-  readonly creatureType?: InputMaybe<CreatureTypesOperationFilterInput>;
   /** Name */
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<CreatureFilterInput>>;
+  /** Realm */
+  readonly realm?: InputMaybe<RealmsOperationFilterInput>;
+  /** Title */
+  readonly title?: InputMaybe<NullableOfCreatureTitleOperationFilterInput>;
+  /** Zones */
+  readonly zones?: InputMaybe<ListIdOperationFilterInput>;
+};
+
+/** Damage dealt by a creature */
+export type CreatureKillDamage = KillDamageSource & {
+  readonly __typename?: 'CreatureKillDamage';
+  /** By ability */
+  readonly abilities: ReadonlyArray<AbilityKillDamage>;
+  /** The creature doing the damage */
+  readonly attacker?: Maybe<Creature>;
+  /** Damage amount */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
 };
 
 export type CreatureSortInput = {
-  readonly creatureSubType?: InputMaybe<SortEnumType>;
-  readonly creatureType?: InputMaybe<SortEnumType>;
   readonly id?: InputMaybe<SortEnumType>;
   readonly name?: InputMaybe<SortEnumType>;
+  /** Realm */
+  readonly realm?: InputMaybe<SortEnumType>;
+  /** Title */
+  readonly title?: InputMaybe<SortEnumType>;
+  /** Zone */
+  readonly zone?: InputMaybe<SortEnumType>;
 };
 
 export type CreatureSpawn = {
   readonly __typename?: 'CreatureSpawn';
+  readonly creature: Creature;
   readonly id: Scalars['ID']['output'];
   /** Position Info */
   readonly position: Position;
@@ -544,221 +672,211 @@ export type CreatureSpawn = {
   readonly zone: Zone;
 };
 
-export type CreatureSubType =
-  | 'ANIMALS_BEASTS_BASILISK'
-  | 'ANIMALS_BEASTS_BEAR'
-  | 'ANIMALS_BEASTS_BOAR'
-  | 'ANIMALS_BEASTS_GIANT_BAT'
-  | 'ANIMALS_BEASTS_GREAT_CAT'
-  | 'ANIMALS_BEASTS_HOUND'
-  | 'ANIMALS_BEASTS_RHINOX'
-  | 'ANIMALS_BEASTS_WOLF'
-  | 'ANIMALS_BIRDS_GREAT_EAGLE'
-  | 'ANIMALS_BIRDS_VULTURE'
-  | 'ANIMALS_BIRDS_WARHAWK'
-  | 'ANIMALS_CRITTER_BAT'
-  | 'ANIMALS_CRITTER_BIRD'
-  | 'ANIMALS_CRITTER_CRAB'
-  | 'ANIMALS_CRITTER_DEER'
-  | 'ANIMALS_CRITTER_HARE'
-  | 'ANIMALS_CRITTER_LIZARD'
-  | 'ANIMALS_CRITTER_MAGGOT'
-  | 'ANIMALS_CRITTER_RAT'
-  | 'ANIMALS_CRITTER_SPIDER'
-  | 'ANIMALS_INSECTS_ARACHNIDS_GIANT_SCARAB'
-  | 'ANIMALS_INSECTS_ARACHNIDS_GIANT_SCORPION'
-  | 'ANIMALS_INSECTS_ARACHNIDS_GIANT_SPIDER'
-  | 'ANIMALS_INSECTS_ARACHNIDS_TOMB_SWARM'
-  | 'ANIMALS_LIVESTOCK_CAT'
-  | 'ANIMALS_LIVESTOCK_CHICKEN'
-  | 'ANIMALS_LIVESTOCK_COW'
-  | 'ANIMALS_LIVESTOCK_DOG'
-  | 'ANIMALS_LIVESTOCK_HORSE'
-  | 'ANIMALS_LIVESTOCK_PIG'
-  | 'ANIMALS_LIVESTOCK_SHEEP'
-  | 'ANIMALS_REPTILES_COLD_ONE'
-  | 'ANIMALS_REPTILES_GIANT_LIZARD'
-  | 'DAEMONS_KHORNE_BLOODBEAST'
-  | 'DAEMONS_KHORNE_BLOODLETTER'
-  | 'DAEMONS_KHORNE_BLOODTHIRSTER'
-  | 'DAEMONS_KHORNE_FLESH_HOUND'
-  | 'DAEMONS_KHORNE_JUGGERNAUT_OF_KHORNE'
-  | 'DAEMONS_NURGLE_GREAT_UNCLEAN_ONE'
-  | 'DAEMONS_NURGLE_NURGLING'
-  | 'DAEMONS_NURGLE_PLAGUEBEARER'
-  | 'DAEMONS_NURGLE_PLAGUEBEAST'
-  | 'DAEMONS_NURGLE_SLIME_HOUND'
-  | 'DAEMONS_SLAANESH_DAEMONETTE'
-  | 'DAEMONS_SLAANESH_FIEND'
-  | 'DAEMONS_SLAANESH_KEEPER_OF_SECRETS'
-  | 'DAEMONS_TZEENTCH_FIREWYRM'
-  | 'DAEMONS_TZEENTCH_FLAMER'
-  | 'DAEMONS_TZEENTCH_HORROR'
-  | 'DAEMONS_TZEENTCH_LORD_OF_CHANGE'
-  | 'DAEMONS_TZEENTCH_SCREAMER'
-  | 'DAEMONS_TZEENTCH_WATCHER'
-  | 'DAEMONS_UNMARKED_DAEMONS_CHAOS_FURY'
-  | 'DAEMONS_UNMARKED_DAEMONS_CHAOS_HOUND'
-  | 'DAEMONS_UNMARKED_DAEMONS_CHAOS_SPAWN'
-  | 'DAEMONS_UNMARKED_DAEMONS_DAEMONVINE'
-  | 'DAEMONS_UNMARKED_DAEMONS_DAEMON_PRINCE'
-  | 'DAEMONS_UNMARKED_DAEMONS_WALKER'
-  | 'DWARVEN_SLAYER'
-  | 'HUMANOIDS_BEASTMEN_BESTIGOR'
-  | 'HUMANOIDS_BEASTMEN_BRAY_SHAMAN'
-  | 'HUMANOIDS_BEASTMEN_DOOMBULL'
-  | 'HUMANOIDS_BEASTMEN_GOR'
-  | 'HUMANOIDS_BEASTMEN_UNGOR'
-  | 'HUMANOIDS_DARK_ELVES_BLACK_GUARD'
-  | 'HUMANOIDS_DARK_ELVES_DARK_ELF'
-  | 'HUMANOIDS_DARK_ELVES_DISCIPLE_OF_KHAINE'
-  | 'HUMANOIDS_DARK_ELVES_SORCERESS'
-  | 'HUMANOIDS_DARK_ELVES_WITCH_ELVES'
-  | 'HUMANOIDS_DWARFS_DWARF'
-  | 'HUMANOIDS_DWARFS_ENGINEER'
-  | 'HUMANOIDS_DWARFS_HAMMERER'
-  | 'HUMANOIDS_DWARFS_IRONBREAKER'
-  | 'HUMANOIDS_DWARFS_RUNEPRIEST'
-  | 'HUMANOIDS_DWARFS_SLAYER'
-  | 'HUMANOIDS_ELVES_ARCHMAGE'
-  | 'HUMANOIDS_ELVES_HIGH_ELF'
-  | 'HUMANOIDS_ELVES_SHADOW_WARRIOR'
-  | 'HUMANOIDS_ELVES_SWORDMASTER'
-  | 'HUMANOIDS_ELVES_WHITE_LION'
-  | 'HUMANOIDS_GREENSKINS_BLACK_ORC'
-  | 'HUMANOIDS_GREENSKINS_CHOPPA'
-  | 'HUMANOIDS_GREENSKINS_GNOBLAR'
-  | 'HUMANOIDS_GREENSKINS_GOBLIN'
-  | 'HUMANOIDS_GREENSKINS_NIGHT_GOBLIN'
-  | 'HUMANOIDS_GREENSKINS_ORC'
-  | 'HUMANOIDS_GREENSKINS_SAVAGE_ORC'
-  | 'HUMANOIDS_GREENSKINS_SHAMAN'
-  | 'HUMANOIDS_GREENSKINS_SNOTLING'
-  | 'HUMANOIDS_GREENSKINS_SQUIG'
-  | 'HUMANOIDS_GREENSKINS_SQUIG_HERDER'
-  | 'HUMANOIDS_HUMANS_BANDIT'
-  | 'HUMANOIDS_HUMANS_BRIGHT_WIZARD'
-  | 'HUMANOIDS_HUMANS_CHAOS'
-  | 'HUMANOIDS_HUMANS_CHOSEN'
-  | 'HUMANOIDS_HUMANS_DRAKK_CULTIST'
-  | 'HUMANOIDS_HUMANS_EMPIRE'
-  | 'HUMANOIDS_HUMANS_GHOUL'
-  | 'HUMANOIDS_HUMANS_HUMAN'
-  | 'HUMANOIDS_HUMANS_KNIGHT_OF_THE_BLAZING_SUN'
-  | 'HUMANOIDS_HUMANS_MAGUS'
-  | 'HUMANOIDS_HUMANS_MARAUDER'
-  | 'HUMANOIDS_HUMANS_PLAGUE_VICTIM'
-  | 'HUMANOIDS_HUMANS_WARRIOR_PRIEST'
-  | 'HUMANOIDS_HUMANS_WITCH_HUNTER'
-  | 'HUMANOIDS_HUMANS_ZEALOT'
-  | 'HUMANOIDS_OGRES_GORGER'
-  | 'HUMANOIDS_OGRES_OGRE'
-  | 'HUMANOIDS_OGRES_OGRE_BULL'
-  | 'HUMANOIDS_OGRES_OGRE_TYRANT'
-  | 'HUMANOIDS_OGRES_YHETEE'
-  | 'HUMANOIDS_SKAVEN_RAT_OGRE'
-  | 'HUMANOIDS_SKAVEN_SKAVEN'
-  | 'MONSTERS_CHAOS_BREEDS_CENTIGOR'
-  | 'MONSTERS_CHAOS_BREEDS_CHAOS_MUTANT'
-  | 'MONSTERS_CHAOS_BREEDS_DRAGON_OGRE'
-  | 'MONSTERS_CHAOS_BREEDS_FLAYERKIN'
-  | 'MONSTERS_CHAOS_BREEDS_HARPY'
-  | 'MONSTERS_CHAOS_BREEDS_MAGGOT'
-  | 'MONSTERS_CHAOS_BREEDS_MINOTAUR'
-  | 'MONSTERS_CHAOS_BREEDS_TUSKGOR'
-  | 'MONSTERS_DRAGONOIDS_HYDRA'
-  | 'MONSTERS_DRAGONOIDS_WYVERN'
-  | 'MONSTERS_DRAGONOID_DRAGON'
-  | 'MONSTERS_GIANTS_CHAOS_GIANT'
-  | 'MONSTERS_GIANTS_GIANT'
-  | 'MONSTERS_MAGICAL_BEASTS_COCKATRICE'
-  | 'MONSTERS_MAGICAL_BEASTS_GRIFFON'
-  | 'MONSTERS_MAGICAL_BEASTS_IMP'
-  | 'MONSTERS_MAGICAL_BEASTS_MANTICORE'
-  | 'MONSTERS_MAGICAL_BEASTS_PEGASUS'
-  | 'MONSTERS_MAGICAL_BEASTS_UNICORN'
-  | 'MONSTERS_TROLLS_CHAOS_TROLL'
-  | 'MONSTERS_TROLLS_RIVER_TROLL'
-  | 'MONSTERS_TROLLS_STONE_TROLL'
-  | 'MONSTERS_TROLLS_TROLL'
-  | 'PLANTS_FOREST_SPIRITS_DRYAD'
-  | 'PLANTS_FOREST_SPIRITS_KURNOUS'
-  | 'PLANTS_FOREST_SPIRITS_SPITE'
-  | 'PLANTS_FOREST_SPIRITS_TREEKIN'
-  | 'PLANTS_FOREST_SPIRITS_TREEMAN'
-  | 'SIEGE_CATAPULT'
-  | 'SIEGE_GTAOE'
-  | 'SIEGE_OIL'
-  | 'SIEGE_RAM'
-  | 'SIEGE_SINGLE_TARGET'
-  | 'UNCLASSIFIED'
-  | 'UNDEAD_CONSTRUCTS_ASP_BONE_CONSTRUCT'
-  | 'UNDEAD_CONSTRUCTS_BONE_GIANT'
-  | 'UNDEAD_CONSTRUCTS_CONSTRUCT'
-  | 'UNDEAD_CONSTRUCTS_LIVING_ARMOR'
-  | 'UNDEAD_CONSTRUCTS_SCARAB_BONE_CONSTRUCT'
-  | 'UNDEAD_CONSTRUCTS_TOMB_SCORPION'
-  | 'UNDEAD_CONSTRUCTS_USHABTI'
-  | 'UNDEAD_CONSTRUCTS_WINGED_NIGHTMARE'
-  | 'UNDEAD_GREATER_UNDEAD_LICHE'
-  | 'UNDEAD_GREATER_UNDEAD_PRESERVED_DEAD'
-  | 'UNDEAD_GREATER_UNDEAD_VAMPIRE'
-  | 'UNDEAD_SKELETONS_CARRION'
-  | 'UNDEAD_SKELETONS_SKELETON'
-  | 'UNDEAD_SPIRITS_BANSHEE'
-  | 'UNDEAD_SPIRITS_SPIRIT_HOST'
-  | 'UNDEAD_SPIRITS_WRAITH'
-  | 'UNDEAD_WIGHTS_WIGHT'
-  | 'UNDEAD_ZOMBIES_ZOMBIE';
-
-export type CreatureSubTypesOperationFilterInput = {
-  readonly eq?: InputMaybe<CreatureSubType>;
-  readonly in?: InputMaybe<ReadonlyArray<CreatureSubType>>;
-  readonly neq?: InputMaybe<CreatureSubType>;
-  readonly nin?: InputMaybe<ReadonlyArray<CreatureSubType>>;
-};
-
-export type CreatureType =
-  | 'ANIMALS_BEASTS'
-  | 'ANIMALS_BIRDS'
-  | 'ANIMALS_CRITTER'
-  | 'ANIMALS_INSECTS_ARACHNIDS'
-  | 'ANIMALS_LIVESTOCK'
-  | 'ANIMALS_REPTILES'
-  | 'DAEMONS_KHORNE'
-  | 'DAEMONS_NURGLE'
-  | 'DAEMONS_SLAANESH'
-  | 'DAEMONS_TZEENTCH'
-  | 'DAEMONS_UNMARKED'
-  | 'HUMANOIDS_BEASTMEN'
-  | 'HUMANOIDS_DARK_ELVES'
-  | 'HUMANOIDS_DWARFS'
-  | 'HUMANOIDS_ELVES'
-  | 'HUMANOIDS_GREENSKINS'
-  | 'HUMANOIDS_HUMANS'
-  | 'HUMANOIDS_OGRES'
-  | 'HUMANOIDS_SKAVEN'
-  | 'MONSTERS_CHAOS_BREEDS'
-  | 'MONSTERS_DRAGONOIDS'
-  | 'MONSTERS_GIANTS'
-  | 'MONSTERS_MAGICAL_BEASTS'
-  | 'MONSTERS_TROLLS'
-  | 'PLANTS_FOREST_SPIRITS'
-  | 'SIEGE'
-  | 'UNCLASSIFIED'
-  | 'UNDEAD_CONSTRUCTS'
-  | 'UNDEAD_GREATER_UNDEAD'
-  | 'UNDEAD_SKELETONS'
-  | 'UNDEAD_SPIRITS'
-  | 'UNDEAD_WIGHTS'
-  | 'UNDEAD_ZOMBIES';
-
-export type CreatureTypesOperationFilterInput = {
-  readonly eq?: InputMaybe<CreatureType>;
-  readonly in?: InputMaybe<ReadonlyArray<CreatureType>>;
-  readonly neq?: InputMaybe<CreatureType>;
-  readonly nin?: InputMaybe<ReadonlyArray<CreatureType>>;
-};
+export type CreatureTitle =
+  | 'ADVANCED_RENOWN_GEAR_MERCHANT'
+  | 'ALCADIZAARS_GUARD'
+  | 'ALTAROF_KHAINE_GUARD'
+  | 'ANNIHILATOR_ARMOR_QUARTERMASTER'
+  | 'APOTHECARY'
+  | 'APPRENTICE_CAREER_TRAINER'
+  | 'APPRENTICE_RENOWN_TRAINER'
+  | 'ARMOR_MERCHANT'
+  | 'ARTILLERY_RANGE_GUARD'
+  | 'AUCTIONEER'
+  | 'BANKER'
+  | 'BARBER_SURGEON'
+  | 'BARRACKS_GUARD'
+  | 'BASIC_RENOWN_GEAR_MERCHANT'
+  | 'BEAST_PENS_GUARD'
+  | 'BEL_KORHADRIS_GUARD'
+  | 'BLACKSMITH'
+  | 'BLACK_MARKET_MERCHANT'
+  | 'BODYGUARD'
+  | 'BRAGGART_ARMOR_QUARTERMASTER'
+  | 'BREWERY_GUARD'
+  | 'BUTCHER'
+  | 'CAMP_MERCHANT'
+  | 'CANNON_BATTERY_GUARD'
+  | 'CAREER_TRAINER'
+  | 'CARNAGE_ARMOR_QUARTERMASTER'
+  | 'CHALLENGER_ARMOR_QUARTERMASTER'
+  | 'CHILLWIND_GUARD'
+  | 'CHOKETHORN_GUARD'
+  | 'COMMODITIES_QUARTERMASTER'
+  | 'COMPANION_KEEPER'
+  | 'CONQUERER_MEDALLION_QUARTERMASTER'
+  | 'CONQUEROR_ARMOR_QUARTERMASTER'
+  | 'CONQUEROR_EMBLEM_QUARTERMASTER'
+  | 'CONQUEROR_SHRINE_GUARD'
+  | 'CRAFT_SUPPLY_MERCHANT'
+  | 'CRUSADER_QUARTERMASTER'
+  | 'CRYPT_GUARD'
+  | 'CULTIVATOR'
+  | 'DECIMATOR_ARMOR_QUARTERMASTER'
+  | 'DEVASTATOR_ARMOR_QUARTERMASTER'
+  | 'DOGOF_WAR'
+  | 'DOLGRUNDS_GUARD'
+  | 'DOMINATOR_ARMOR_QUARTERMASTER'
+  | 'DOMINATOR_EMBLEM_QUARTERMASTER'
+  | 'DOOMSTRIKER_GUARD'
+  | 'DOOR_REPAIR_MERCHANT'
+  | 'DUELIST_ARMOR_QUARTERMASTER'
+  | 'DUNGEON_WEAPONS_MERCHANT'
+  | 'ELITE_RENOWN_GEAR_MERCHANT'
+  | 'EVERCHOSEN_GUARD'
+  | 'EXPEDITION_QUARTERMASTER'
+  | 'FEITENS_GUARD'
+  | 'FESTENPLATZ_GUARD'
+  | 'FIREGUARD_SPIRE_GUARD'
+  | 'FLIGHT_MASTER'
+  | 'FORTRESS_GENERAL'
+  | 'FORTRESS_LORD'
+  | 'FURRIGS_FALL_GUARD'
+  | 'GENERAL'
+  | 'GOBLIN_ARMORY_GUARD'
+  | 'GRAVEYARD_GUARD'
+  | 'GREATER_TALISMAN_MERCHANT'
+  | 'GREYSTONE_GUARD'
+  | 'GROMRIL_JUNCTION_GUARD'
+  | 'GROMRIL_KRUK_GUARD'
+  | 'GUARD'
+  | 'GUILD_REGISTRAR'
+  | 'HALLENFURT_GUARD'
+  | 'HARDWATER_GUARD'
+  | 'HARVEST_SHRINE_GUARD'
+  | 'HAVOC_ARMOR_QUARTERMASTER'
+  | 'HEADWALL_GUARD'
+  | 'HEALER'
+  | 'HEALING_RITUALIST'
+  | 'HEAVY_MOUNT_VENDOR'
+  | 'HEDGE_WIZARD'
+  | 'HERALD'
+  | 'ICEHEARTH_GUARD'
+  | 'INVADER_ARMOR_QUARTERMASTER'
+  | 'INVADER_MEDALLION_QUARTERMASTER'
+  | 'IRONCLAD_GUARD'
+  | 'KARAGAZ_GUARD'
+  | 'KARAK_PALIK_GUARD'
+  | 'KEEP_FLIGHT_MASTER'
+  | 'KEEP_LORD'
+  | 'KILL_COLLECTOR'
+  | 'KINSHELS_GUARD'
+  | 'KURLOV_ARMORY_GUARD'
+  | 'LIBRARIAN'
+  | 'LIFETAP_RITUALIST'
+  | 'LIGHTHOUSE_GUARD'
+  | 'LIGHT_MOUNT_VENDOR'
+  | 'LIVE_EVENT_MASTER'
+  | 'LOBBA_MILL_GUARD'
+  | 'LOOKOUT_GUARD'
+  | 'LORENDYTH_GUARD'
+  | 'LOST_LAGOON_GUARD'
+  | 'MADCAP_GUARD'
+  | 'MAIDENS_LANDING_GUARD'
+  | 'MAJOR_TALISMAN_MERCHANT'
+  | 'MARTYRS_SQUARE_GUARD'
+  | 'MAYHEM_ARMOR_QUARTERMASTER'
+  | 'MERCENARY_ARMOR_QUARTERMASTER'
+  | 'MERCHANT'
+  | 'MILAITHS_MEMORY_GUARD'
+  | 'MONASTERY_GUARD'
+  | 'MOUNT_VENDOR'
+  | 'MOURNFIRE_GUARD'
+  | 'NAME_REGISTRAR'
+  | 'NEEDLEOF_ELLYRION_GUARD'
+  | 'NIGHTFLAME_GUARD'
+  | 'NONE'
+  | 'NORDLAND_XI_GUARD'
+  | 'NOVELTY_VENDOR'
+  | 'OBLITERATOR_ARMOR_QUARTERMASTER'
+  | 'OFFICER_COIN_QUARTERMASTER'
+  | 'OFFICER_EMBLEM_QUARTERMASTER'
+  | 'OFFICER_MEDALLION_QUARTERMASTER'
+  | 'OPPRESSOR_ARMOR_QUARTERMASTER'
+  | 'OPPRESSOR_EMBLEM_QUARTERMASTER'
+  | 'ORTELVON_ZARIS_GUARD'
+  | 'OUTPOST_GUARD'
+  | 'PELGORATH_GUARD'
+  | 'POSTMASTER'
+  | 'POTENT_TALISMAN_MERCHANT'
+  | 'QUARRY_GUARD'
+  | 'QUARTERMASTER'
+  | 'RALLY_MASTER'
+  | 'RANKED_QUARTERMASTER'
+  | 'REALTOR'
+  | 'REAVER_STABLES_GUARD'
+  | 'RECORDS_KEEPER'
+  | 'RECRUIT_COIN_QUARTERMASTER'
+  | 'RECRUIT_EMBLEM_QUARTERMASTER'
+  | 'RECRUIT_MEDALLION_QUARTERMASTER'
+  | 'REIKWATCH_GUARD'
+  | 'RELIC_GUARDIAN'
+  | 'RENOWN_ARMOR_QUARTERMASTER'
+  | 'RENOWN_GEAR_MERCHANT'
+  | 'RENOWN_TRAINER'
+  | 'RENOWN_WEAPON_QUARTERMASTER'
+  | 'ROTTENPIKE_GUARD'
+  | 'ROYAL_QUARTERMASTER'
+  | 'RUIN_ARMOR_QUARTERMASTER'
+  | 'RUNEHAMMER_GUARD'
+  | 'SALVAGER'
+  | 'SANCTUARY_GUARD'
+  | 'SARATHANAN_VALE_GUARD'
+  | 'SARI_DAROIR_GUARD'
+  | 'SCAVENGER'
+  | 'SCHWENDERHALLE_GUARD'
+  | 'SCOUT_COIN_QUARTERMASTER'
+  | 'SCOUT_EMBLEM_QUARTERMASTER'
+  | 'SCOUT_MEDALLION_QUARTERMASTER'
+  | 'SENLATHIAN_STAND_GUARD'
+  | 'SERGEANT'
+  | 'SHADOW_SPIRE_GUARD'
+  | 'SHARDOF_GRIEF_GUARD'
+  | 'SHRINEOF_TIME_GUARD'
+  | 'SIEGE_CAMP2_GUARD'
+  | 'SIEGE_CAMP_GUARD'
+  | 'SIEGE_QUARTERMASTER'
+  | 'SIEGE_WEAPON_MERCHANT'
+  | 'SOLDIER_COIN_QUARTERMASTER'
+  | 'SOLDIER_EMBLEM_QUARTERMASTER'
+  | 'SOLDIER_MEDALLION_QUARTERMASTER'
+  | 'SOVEREIGN_ARMOR_QUARTERMASTER'
+  | 'SPECIALIZATIONS_TRAINER'
+  | 'SPECIALIZED_ARMORSMITH'
+  | 'SPECIALTY_MOUNT_WRANGLER'
+  | 'SPIREOF_TECLIS_GUARD'
+  | 'STABLE_MASTER'
+  | 'STANDARD_MERCHANT'
+  | 'STONEMINE_GUARD'
+  | 'SUNDRIES_QUARTERMASTER'
+  | 'SUPERIOR_TALISMAN_MERCHANT'
+  | 'TACTICAL_ADVISOR'
+  | 'TALISMAN_MERCHANT'
+  | 'TAVERN_GUARD'
+  | 'THAUGAMOND_GUARD'
+  | 'THE_FORCES_OF_DESTRUCTION'
+  | 'THE_FORCES_OF_ORDER'
+  | 'TOME_ACCESSORY_LIBRARIAN'
+  | 'TOME_TACTIC_LIBRARIAN'
+  | 'TOME_TOKEN_LIBRARIAN'
+  | 'TOME_TROPHY_LIBRARIAN'
+  | 'TRAINER'
+  | 'TRIUMPHANT_EMBLEM_QUARTERMASTER'
+  | 'UPGRADE_MERCHANT'
+  | 'VANQUISHER_ARMOR_QUARTERMASTER'
+  | 'VANQUISHER_QUARTERMASTER'
+  | 'VAULT_KEEPER'
+  | 'VERENTANES_GUARD'
+  | 'VERY_SPECIAL_DYE_VENDOR'
+  | 'VETERAN_RENOWN_GEAR_MERCHANT'
+  | 'VICTORIOUS_QUARTERMASTER'
+  | 'WARLORD_ARMOR_QUARTERMASTER'
+  | 'WAR_CREST_VAULT_KEEPER'
+  | 'WAR_EMBLEM_MERCHANT'
+  | 'WAR_EMBLEM_QUARTERMASTER'
+  | 'WAR_GUARD'
+  | 'WEAPON_MERCHANT'
+  | 'WOOD_CHOPPAZ_GUARD';
 
 /** A connection to a list of items. */
 export type CreaturesConnection = {
@@ -780,6 +898,21 @@ export type CreaturesEdge = {
   readonly cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   readonly node: Creature;
+};
+
+export type DateTimeOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly gt?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly gte?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['DateTime']['input']>>>;
+  readonly lt?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly lte?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly neq?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly ngt?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly ngte?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['DateTime']['input']>>>;
+  readonly nlt?: InputMaybe<Scalars['DateTime']['input']>;
+  readonly nlte?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 /** A connection to a list of items. */
@@ -826,6 +959,38 @@ export type DropsFromGameObjectsEdge = {
   readonly node: GameObject;
 };
 
+export type DurationOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['Duration']['input']>;
+  readonly gt?: InputMaybe<Scalars['Duration']['input']>;
+  readonly gte?: InputMaybe<Scalars['Duration']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['Duration']['input']>>>;
+  readonly lt?: InputMaybe<Scalars['Duration']['input']>;
+  readonly lte?: InputMaybe<Scalars['Duration']['input']>;
+  readonly neq?: InputMaybe<Scalars['Duration']['input']>;
+  readonly ngt?: InputMaybe<Scalars['Duration']['input']>;
+  readonly ngte?: InputMaybe<Scalars['Duration']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['Duration']['input']>>>;
+  readonly nlt?: InputMaybe<Scalars['Duration']['input']>;
+  readonly nlte?: InputMaybe<Scalars['Duration']['input']>;
+};
+
+/** A colour of the client's equipment palette (tintpalette_equipment.csv), which items are coloured and dyed with */
+export type Dye = {
+  readonly __typename?: 'Dye';
+  /** Diffuse colour */
+  readonly diffuse: ColorValue;
+  /** Dye id */
+  readonly id: Scalars['ID']['output'];
+  /** Dye name */
+  readonly name: Scalars['String']['output'];
+  /** Price in brass of the dye at dye merchants; null when they don't sell it */
+  readonly price?: Maybe<Scalars['Int']['output']>;
+  /** Races the palette marks the dye for (its race columns, whose use in the client is unconfirmed) */
+  readonly races: ReadonlyArray<Race>;
+  /** Specular colour */
+  readonly specular: ColorValue;
+};
+
 /** Character equipment slots */
 export type EquipSlot =
   | 'BACK'
@@ -867,6 +1032,23 @@ export type Event = {
   readonly startTime: Scalars['DateTime']['output'];
 };
 
+/** A race as the map points name it: greenskins are one race */
+export type Faction =
+  | 'CHAOS'
+  | 'DARK_ELF'
+  | 'DWARF'
+  | 'EMPIRE'
+  | 'GREENSKIN'
+  | 'HIGH_ELF';
+
+export type FallKillDamage = KillDamageSource & {
+  readonly __typename?: 'FallKillDamage';
+  /** Ability information */
+  readonly ability?: Maybe<AbilityInfo>;
+  /** Damage amount */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
+};
+
 export type FloatOperationFilterInput = {
   readonly eq?: InputMaybe<Scalars['Float']['input']>;
   readonly gt?: InputMaybe<Scalars['Float']['input']>;
@@ -882,7 +1064,7 @@ export type FloatOperationFilterInput = {
   readonly nlte?: InputMaybe<Scalars['Float']['input']>;
 };
 
-export type GameObject = {
+export type GameObject = SearchContent & {
   readonly __typename?: 'GameObject';
   readonly id: Scalars['ID']['output'];
   readonly modelName?: Maybe<Scalars['String']['output']>;
@@ -936,6 +1118,13 @@ export type GameObjectsEdge = {
   readonly node: GameObject;
 };
 
+/** Character gender (body type) */
+export type Gender =
+  /** Female */
+  | 'FEMALE'
+  /** Male */
+  | 'MALE';
+
 export type Guild = SearchContent & {
   readonly __typename?: 'Guild';
   /** Recruiting brief description */
@@ -949,7 +1138,7 @@ export type Guild = SearchContent & {
   /** Guild leader */
   readonly leader?: Maybe<Character>;
   /** Guild level */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Guild members */
   readonly members?: Maybe<MembersConnection>;
   /** Guild name */
@@ -976,7 +1165,7 @@ export type GuildFeudFilterInput = {
 export type GuildFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<GuildFilterInput>>;
   /** Guild level */
-  readonly level?: InputMaybe<ByteOperationFilterInput>;
+  readonly level?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Guild name */
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<GuildFilterInput>>;
@@ -986,20 +1175,41 @@ export type GuildFilterInput = {
 
 export type GuildHeraldry = {
   readonly __typename?: 'GuildHeraldry';
-  /** Primary Color */
+  /**
+   * Primary Color
+   * @deprecated Use primaryColor instead, which has the colour's values
+   */
   readonly color1: Scalars['Int']['output'];
-  /** Secondary Color */
+  /**
+   * Secondary Color
+   * @deprecated Use secondaryColor instead, which has the colour's values
+   */
   readonly color2: Scalars['Int']['output'];
-  /** Emblem */
+  /**
+   * Emblem
+   * @deprecated Use emblemDetails instead
+   */
   readonly emblem: Scalars['Int']['output'];
-  /** Pattern */
+  /** Emblem */
+  readonly emblemDetails?: Maybe<HeraldryEmblem>;
+  /**
+   * Pattern
+   * @deprecated Use patternDetails instead
+   */
   readonly pattern: Scalars['Int']['output'];
+  /** Background pattern */
+  readonly patternDetails?: Maybe<HeraldryPattern>;
+  /** Primary colour */
+  readonly primaryColor?: Maybe<HeraldryColor>;
+  /** Secondary colour */
+  readonly secondaryColor?: Maybe<HeraldryColor>;
   /** Shape */
   readonly shape: Scalars['Int']['output'];
 };
 
 export type GuildInfoSortInput = {
   readonly level?: InputMaybe<SortEnumType>;
+  readonly memberCount?: InputMaybe<SortEnumType>;
   readonly name?: InputMaybe<SortEnumType>;
 };
 
@@ -1018,7 +1228,7 @@ export type GuildRank = {
   /** Rank name */
   readonly name: Scalars['String']['output'];
   /** Rank id */
-  readonly rank: Scalars['Byte']['output'];
+  readonly rank: Scalars['UnsignedByte']['output'];
 };
 
 /** A connection to a list of items. */
@@ -1043,6 +1253,72 @@ export type GuildsEdge = {
   readonly node: Guild;
 };
 
+/** A colour of guild heraldry (heraldry_colors.csv) */
+export type HeraldryColor = {
+  readonly __typename?: 'HeraldryColor';
+  /** Diffuse colour */
+  readonly diffuse: ColorValue;
+  /** Colour id */
+  readonly id: Scalars['ID']['output'];
+  /** Internal name; not shown in game */
+  readonly name: Scalars['String']['output'];
+  /** Races the heraldry editor offers the colour to */
+  readonly races: ReadonlyArray<Race>;
+  /** Specular colour */
+  readonly specular: ColorValue;
+};
+
+/** An emblem of guild heraldry (heraldry_emblems.csv) */
+export type HeraldryEmblem = {
+  readonly __typename?: 'HeraldryEmblem';
+  /** Figleaf figure part the client draws for the emblem; null for one it doesn't offer */
+  readonly figurePartId?: Maybe<Scalars['Int']['output']>;
+  /** Groups the variants of one emblem (Ahriman - 01 to 04 share one); its use in the client is unconfirmed */
+  readonly group: Scalars['Int']['output'];
+  /** Emblem id */
+  readonly id: Scalars['ID']['output'];
+  /** Internal name; not shown in game */
+  readonly name: Scalars['String']['output'];
+  /** Races the heraldry editor offers the emblem to */
+  readonly races: ReadonlyArray<Race>;
+};
+
+/** A background pattern of guild heraldry (heraldry_patterns.csv), drawn on one banner shape */
+export type HeraldryPattern = {
+  readonly __typename?: 'HeraldryPattern';
+  /** Figleaf figure part the client draws for the pattern; null for one it doesn't offer */
+  readonly figurePartId?: Maybe<Scalars['Int']['output']>;
+  /** Pattern id */
+  readonly id: Scalars['ID']['output'];
+  /** Internal name; not shown in game */
+  readonly name: Scalars['String']['output'];
+  /** Races the heraldry editor offers the pattern to */
+  readonly races: ReadonlyArray<Race>;
+  /** Banner shape (1-5) the pattern is drawn on */
+  readonly shape: Scalars['Int']['output'];
+};
+
+/** A service a chapter's or war camp's map pin lists */
+export type HubService =
+  | 'APPRENTICE_CAREER_TRAINER'
+  | 'APPRENTICE_RENOWN_TRAINER'
+  | 'AUCTIONEER'
+  | 'CAREER_TRAINER'
+  | 'CRAFT_SUPPLY_MERCHANT'
+  | 'FLIGHT_MASTER'
+  | 'GENERAL_MERCHANTS'
+  | 'HEALER'
+  | 'KILL_COLLECTOR'
+  | 'MAILBOX'
+  | 'QUARTERMASTER'
+  | 'RALLY_MASTER'
+  | 'RECRUITS_EMBLEM_MERCHANT'
+  | 'RECRUITS_MEDALLION_MERCHANT'
+  | 'RENOWN_GEAR_MERCHANT'
+  | 'RENOWN_TRAINER'
+  | 'SIEGE_WEAPON_MERCHANT'
+  | 'TRADESKILL_TRAINERS';
+
 export type Icon = {
   readonly __typename?: 'Icon';
   /** Icon Id */
@@ -1053,7 +1329,26 @@ export type Icon = {
   readonly url?: Maybe<Scalars['String']['output']>;
 };
 
-export type Instance = {
+export type IdOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['ID']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['ID']['input']>>>;
+  readonly neq?: InputMaybe<Scalars['ID']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['ID']['input']>>>;
+};
+
+export type InfluenceEntryFilterInput = {
+  readonly and?: InputMaybe<ReadonlyArray<InfluenceEntryFilterInput>>;
+  /** Name */
+  readonly name?: InputMaybe<StringOperationFilterInput>;
+  readonly or?: InputMaybe<ReadonlyArray<InfluenceEntryFilterInput>>;
+};
+
+export type InfluenceEntrySortInput = {
+  readonly id?: InputMaybe<SortEnumType>;
+  readonly name?: InputMaybe<SortEnumType>;
+};
+
+export type Instance = SearchContent & {
   readonly __typename?: 'Instance';
   /** Encounters */
   readonly encounters?: Maybe<ReadonlyArray<Maybe<InstanceEncounter>>>;
@@ -1080,13 +1375,13 @@ export type InstanceEncounterRun = {
   /** Total deaths during the run */
   readonly deaths: Scalars['Int']['output'];
   /** Duration of the run in seconds */
-  readonly duration: Scalars['Int']['output'];
+  readonly duration: Scalars['Duration']['output'];
   /** Encounter info */
   readonly encounter?: Maybe<InstanceEncounter>;
   /** The Id of the encounter */
   readonly encounterId: Scalars['ID']['output'];
   /** End time of the run */
-  readonly end: Scalars['Long']['output'];
+  readonly end: Scalars['DateTime']['output'];
   /** The unique id of the run */
   readonly id: Scalars['ID']['output'];
   /** Instance information */
@@ -1098,22 +1393,22 @@ export type InstanceEncounterRun = {
   /** Scoreboard entries */
   readonly scoreboardEntries: ReadonlyArray<InstanceEncounterRunScoreboardEntry>;
   /** Start time of the run */
-  readonly start: Scalars['Long']['output'];
+  readonly start: Scalars['DateTime']['output'];
 };
 
 export type InstanceEncounterRunFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<InstanceEncounterRunFilterInput>>;
   readonly averageItemRating?: InputMaybe<FloatOperationFilterInput>;
   readonly completed?: InputMaybe<BooleanOperationFilterInput>;
-  readonly encounterId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly end?: InputMaybe<LongOperationFilterInput>;
-  readonly id?: InputMaybe<UnsignedLongOperationFilterInputType>;
-  readonly instanceId?: InputMaybe<UnsignedShortOperationFilterInputType>;
-  readonly maxItemRating?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly minItemRating?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly encounterId?: InputMaybe<IdOperationFilterInput>;
+  readonly end?: InputMaybe<DateTimeOperationFilterInput>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
+  readonly instanceId?: InputMaybe<IdOperationFilterInput>;
+  readonly maxItemRating?: InputMaybe<UnsignedIntOperationFilterInput>;
+  readonly minItemRating?: InputMaybe<UnsignedIntOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<InstanceEncounterRunFilterInput>>;
   readonly scoreboardEntryCount?: InputMaybe<IntOperationFilterInput>;
-  readonly start?: InputMaybe<LongOperationFilterInput>;
+  readonly start?: InputMaybe<DateTimeOperationFilterInput>;
   readonly totalDeaths?: InputMaybe<LongOperationFilterInput>;
 };
 
@@ -1146,7 +1441,7 @@ export type InstanceEncounterRunScoreboardEntry = {
   /** Damage contributing to kills */
   readonly killDamage: Scalars['UnsignedInt']['output'];
   /** Level at the time of the run */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Damage Prevented */
   readonly protection: Scalars['UnsignedInt']['output'];
   /** Protection of others */
@@ -1156,7 +1451,7 @@ export type InstanceEncounterRunScoreboardEntry = {
   /** Protection of self */
   readonly protectionSelf: Scalars['UnsignedInt']['output'];
   /** Renown rank at the time of the run */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
   /** Resurrections */
   readonly resurrectionsDone: Scalars['UnsignedInt']['output'];
 };
@@ -1172,19 +1467,19 @@ export type InstanceEncounterRunsConnection = {
   /** Average deaths of all matching runs */
   readonly averageDeaths: Scalars['Float']['output'];
   /** Average duration of all matching runs */
-  readonly averageDuration: Scalars['Float']['output'];
+  readonly averageDuration: Scalars['Duration']['output'];
   /** Number of completed runs of all matching runs */
   readonly completedCount: Scalars['Int']['output'];
   /** A list of edges. */
   readonly edges?: Maybe<ReadonlyArray<InstanceEncounterRunsEdge>>;
   /** Max duration of all matching runs */
-  readonly maxDuration: Scalars['Float']['output'];
+  readonly maxDuration: Scalars['Duration']['output'];
   /** Median deaths of all matching runs */
   readonly medianDeaths: Scalars['Int']['output'];
   /** Median duration of all matching runs */
-  readonly medianDuration: Scalars['Float']['output'];
+  readonly medianDuration: Scalars['Duration']['output'];
   /** Min duration of all matching runs */
-  readonly minDuration: Scalars['Float']['output'];
+  readonly minDuration: Scalars['Duration']['output'];
   /** A flattened list of the nodes. */
   readonly nodes?: Maybe<ReadonlyArray<InstanceEncounterRun>>;
   /** Information to aid in pagination. */
@@ -1204,7 +1499,7 @@ export type InstanceEncounterRunsEdge = {
 
 export type InstanceFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<InstanceFilterInput>>;
-  readonly id?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<InstanceFilterInput>>;
 };
@@ -1216,11 +1511,11 @@ export type InstanceRun = {
   /** Total deaths during the run */
   readonly deaths: Scalars['Int']['output'];
   /** Duration of the run in seconds */
-  readonly duration: Scalars['Int']['output'];
+  readonly duration: Scalars['Duration']['output'];
   /** Encounters */
   readonly encounters: ReadonlyArray<InstanceEncounterRun>;
   /** End time of the run */
-  readonly end: Scalars['Long']['output'];
+  readonly end: Scalars['DateTime']['output'];
   /** The unique id of the run */
   readonly id: Scalars['ID']['output'];
   /** Instance information */
@@ -1230,9 +1525,7 @@ export type InstanceRun = {
   /** Scoreboard entries */
   readonly scoreboardEntries: ReadonlyArray<InstanceRunScoreboardEntry>;
   /** Start time of the run */
-  readonly start: Scalars['Long']['output'];
-  /** Zone information */
-  readonly zone: Zone;
+  readonly start: Scalars['DateTime']['output'];
 };
 
 export type InstanceRunFilterInput = {
@@ -1240,14 +1533,14 @@ export type InstanceRunFilterInput = {
   readonly averageItemRating?: InputMaybe<FloatOperationFilterInput>;
   readonly completed?: InputMaybe<BooleanOperationFilterInput>;
   readonly completedEncounters?: InputMaybe<IntOperationFilterInput>;
-  readonly end?: InputMaybe<LongOperationFilterInput>;
-  readonly id?: InputMaybe<UuidOperationFilterInput>;
-  readonly instanceId?: InputMaybe<UnsignedShortOperationFilterInputType>;
-  readonly maxItemRating?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly minItemRating?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly end?: InputMaybe<DateTimeOperationFilterInput>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
+  readonly instanceId?: InputMaybe<IdOperationFilterInput>;
+  readonly maxItemRating?: InputMaybe<UnsignedIntOperationFilterInput>;
+  readonly minItemRating?: InputMaybe<UnsignedIntOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<InstanceRunFilterInput>>;
   readonly scoreboardEntryCount?: InputMaybe<IntOperationFilterInput>;
-  readonly start?: InputMaybe<LongOperationFilterInput>;
+  readonly start?: InputMaybe<DateTimeOperationFilterInput>;
   readonly totalDeaths?: InputMaybe<LongOperationFilterInput>;
 };
 
@@ -1280,7 +1573,7 @@ export type InstanceRunScoreboardEntry = {
   /** Damage contributing to kills */
   readonly killDamage: Scalars['UnsignedInt']['output'];
   /** Level at the time of the run */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Damage Prevented */
   readonly protection: Scalars['UnsignedInt']['output'];
   /** Protection of others */
@@ -1290,7 +1583,7 @@ export type InstanceRunScoreboardEntry = {
   /** Protection of self */
   readonly protectionSelf: Scalars['UnsignedInt']['output'];
   /** Renown rank at the time of the run */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
   /** Resurrections */
   readonly resurrectionsDone: Scalars['UnsignedInt']['output'];
 };
@@ -1306,19 +1599,19 @@ export type InstanceRunsConnection = {
   /** Average deaths of all matching runs */
   readonly averageDeaths: Scalars['Float']['output'];
   /** Average duration of all matching runs */
-  readonly averageDuration: Scalars['Float']['output'];
+  readonly averageDuration: Scalars['Duration']['output'];
   /** Number of completed runs of all matching runs */
   readonly completedCount: Scalars['Int']['output'];
   /** A list of edges. */
   readonly edges?: Maybe<ReadonlyArray<InstanceRunsEdge>>;
   /** Max duration of all matching runs */
-  readonly maxDuration: Scalars['Float']['output'];
+  readonly maxDuration: Scalars['Duration']['output'];
   /** Median deaths of all matching runs */
   readonly medianDeaths: Scalars['Int']['output'];
   /** Median duration of all matching runs */
-  readonly medianDuration: Scalars['Float']['output'];
+  readonly medianDuration: Scalars['Duration']['output'];
   /** Min duration of all matching runs */
-  readonly minDuration: Scalars['Float']['output'];
+  readonly minDuration: Scalars['Duration']['output'];
   /** A flattened list of the nodes. */
   readonly nodes?: Maybe<ReadonlyArray<InstanceRun>>;
   /** Information to aid in pagination. */
@@ -1383,6 +1676,10 @@ export type Item = SearchContent & {
   readonly abilities: ReadonlyArray<Ability>;
   /** Armor value, block rating on shields */
   readonly armor: Scalars['UnsignedShort']['output'];
+  /** Dye the item shows in its primary channel when undyed; for a dye item, the dye it applies (null removes dye) */
+  readonly basePrimaryDye?: Maybe<Dye>;
+  /** Dye the item shows in its secondary channel when undyed */
+  readonly baseSecondaryDye?: Maybe<Dye>;
   readonly buffs: ReadonlyArray<Ability>;
   readonly careerRestriction: ReadonlyArray<Career>;
   /** Description */
@@ -1393,21 +1690,25 @@ export type Item = SearchContent & {
   readonly dropsFromCreatures?: Maybe<DropsFromCreaturesConnection>;
   /** Game Objects that drop this item */
   readonly dropsFromGameObjects?: Maybe<DropsFromGameObjectsConnection>;
+  /** Whether the item can be dyed */
+  readonly dyeable: Scalars['Boolean']['output'];
   readonly iconUrl: Scalars['URL']['output'];
   /** Id */
   readonly id: Scalars['ID']['output'];
   /** Item level */
-  readonly itemLevel: Scalars['Byte']['output'];
+  readonly itemLevel: Scalars['UnsignedByte']['output'];
   readonly itemSet?: Maybe<ItemSet>;
   /** Level requirement */
-  readonly levelRequirement: Scalars['Byte']['output'];
+  readonly levelRequirement: Scalars['UnsignedByte']['output'];
+  /** Model ID */
+  readonly modelId?: Maybe<Scalars['UnsignedShort']['output']>;
   /** Name */
   readonly name: Scalars['String']['output'];
   readonly raceRestriction: ReadonlyArray<Race>;
   /** Rarity level */
   readonly rarity: ItemRarity;
   /** Renown rank requirement */
-  readonly renownRankRequirement: Scalars['Byte']['output'];
+  readonly renownRankRequirement: Scalars['UnsignedByte']['output'];
   /** Chapters that reward this item */
   readonly rewardedFromChapters?: Maybe<RewardedFromChaptersConnection>;
   /** Quests that reward this item */
@@ -1420,11 +1721,15 @@ export type Item = SearchContent & {
   readonly speed: Scalars['UnsignedShort']['output'];
   readonly stats: ReadonlyArray<ItemStat>;
   /** Number of talisman slots */
-  readonly talismanSlots: Scalars['Byte']['output'];
+  readonly talismanSlots: Scalars['UnsignedByte']['output'];
+  /** Whether the item is a two-handed weapon; an alternate appearance must match it */
+  readonly twoHanded: Scalars['Boolean']['output'];
   /** Type */
   readonly type: ItemType;
   /** Unique equipped */
   readonly uniqueEquipped: Scalars['Boolean']['output'];
+  /** Whether a character can use or equip the item, and the requirements it doesn't meet, as the game checks them; null when there is no such character */
+  readonly usableBy?: Maybe<ItemUsability>;
   /** Vendors that trade this item */
   readonly usedToPurchase?: Maybe<UsedToPurchaseConnection>;
 };
@@ -1467,6 +1772,11 @@ export type ItemSoldByVendorsArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type ItemUsableByArgs = {
+  characterId: Scalars['ID']['input'];
 };
 
 
@@ -1513,30 +1823,30 @@ export type ItemExpirationType =
 export type ItemFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<ItemFilterInput>>;
   /** Armor value, block rating on shields */
-  readonly armor?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly armor?: InputMaybe<UnsignedShortOperationFilterInput>;
   /** Description */
   readonly description?: InputMaybe<StringOperationFilterInput>;
   /** Weapon DPS */
-  readonly dps?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly dps?: InputMaybe<UnsignedShortOperationFilterInput>;
   /** Item Id */
-  readonly id?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
   /** Item level */
-  readonly itemLevel?: InputMaybe<ByteOperationFilterInput>;
+  readonly itemLevel?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Level requirement */
-  readonly levelRequirement?: InputMaybe<ByteOperationFilterInput>;
+  readonly levelRequirement?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Name */
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<ItemFilterInput>>;
   /** Rarity level */
   readonly rarity?: InputMaybe<ItemRarityOperationFilterInput>;
   /** Renown rank requirement */
-  readonly renownRankRequirement?: InputMaybe<ByteOperationFilterInput>;
+  readonly renownRankRequirement?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Character equipment slot */
   readonly slot?: InputMaybe<EquipSlotOperationFilterInput>;
   /** Weapon speed */
-  readonly speed?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly speed?: InputMaybe<UnsignedShortOperationFilterInput>;
   /** Number of talisman slots */
-  readonly talismanSlots?: InputMaybe<ByteOperationFilterInput>;
+  readonly talismanSlots?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Type */
   readonly type?: InputMaybe<ItemTypeOperationFilterInput>;
   /** Unique equipped */
@@ -1563,14 +1873,14 @@ export type ItemSet = SearchContent & {
   readonly bonuses: ReadonlyArray<ItemSetBonus>;
   readonly id: Scalars['ID']['output'];
   readonly items: ReadonlyArray<Item>;
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   readonly name: Scalars['String']['output'];
 };
 
 export type ItemSetBonus = {
   readonly __typename?: 'ItemSetBonus';
   readonly bonus: ItemSetBonusValue;
-  readonly itemsRequired: Scalars['Byte']['output'];
+  readonly itemsRequired: Scalars['UnsignedByte']['output'];
 };
 
 export type ItemSetBonusValue = Ability | ItemStat;
@@ -1664,6 +1974,31 @@ export type ItemTypeOperationFilterInput = {
   readonly nin?: InputMaybe<ReadonlyArray<ItemType>>;
 };
 
+/** A requirement of an item a character doesn't meet */
+export type ItemUnusableReason =
+  /** The item is for other careers */
+  | 'CAREER'
+  /** The character's level is below the item's */
+  | 'LEVEL'
+  /** The item is for other races */
+  | 'RACE'
+  /** The character's renown rank is below the item's */
+  | 'RENOWN_RANK'
+  /** The character's career lacks a skill the item needs, such as a weapon or armour type */
+  | 'SKILL'
+  /** The item needs a Tome of Knowledge unlock to equip that the character doesn't have */
+  | 'TOME_OF_KNOWLEDGE';
+
+/** Whether a character can use an item, and why not */
+export type ItemUsability = {
+  readonly __typename?: 'ItemUsability';
+  readonly character: Character;
+  /** The item's requirements the character doesn't meet; empty when it can use the item */
+  readonly reasons: ReadonlyArray<ItemUnusableReason>;
+  /** True when the character meets all the item's requirements, so it can use or equip it */
+  readonly usable: Scalars['Boolean']['output'];
+};
+
 /** A connection to a list of items. */
 export type ItemsConnection = {
   readonly __typename?: 'ItemsConnection';
@@ -1686,12 +2021,60 @@ export type ItemsEdge = {
   readonly node: Item;
 };
 
+export type Keep = Location & SearchContent & {
+  readonly __typename?: 'Keep';
+  /** The realm that holds the keep now. */
+  readonly currentRealm: Realm;
+  /** The unique identifier of the keep. */
+  readonly id: Scalars['ID']['output'];
+  /** The name of the keep. */
+  readonly name: Scalars['String']['output'];
+  readonly position: Position;
+  /** The realm the keep belongs to when its campaign starts. */
+  readonly realm: Realm;
+};
+
+/** A keep's pin on a zone's map */
+export type KeepMapPoint = Location & MapPoint & {
+  readonly __typename?: 'KeepMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** The keep */
+  readonly keep?: Maybe<Keep>;
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Objective whose state the pin shows */
+  readonly objective?: Maybe<Objective>;
+  /**
+   * Objective whose state the pin shows
+   * @deprecated Use objective instead
+   */
+  readonly objectiveId?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+};
+
 export type Kill = {
   readonly __typename?: 'Kill';
   /** List of all enemy players contributing to the kill */
   readonly attackers: ReadonlyArray<Attacker>;
-  /** Damage by attacker and source */
+  /**
+   * Damage by attacker and source
+   * @deprecated Use 'damageSources' instead
+   */
   readonly damage: ReadonlyArray<KillDamage>;
+  /** Damage by attacker and source */
+  readonly damageSources: ReadonlyArray<KillDamageSource>;
   /** The player who landed the killing blow */
   readonly deathblow?: Maybe<Character>;
   /** Kill Id */
@@ -1714,7 +2097,7 @@ export type Kill = {
   /** Skirmish information */
   readonly skirmish?: Maybe<Skirmish>;
   /** UTC Timestamp */
-  readonly time: Scalars['Int']['output'];
+  readonly time: Scalars['DateTime']['output'];
   /** The total renown generated from the kill, including AAO modifiers */
   readonly totalRenown: Scalars['UnsignedInt']['output'];
   /** The victim */
@@ -1739,6 +2122,11 @@ export type KillDamageAttackerType =
   | 'OTHER'
   | 'PLAYER';
 
+export type KillDamageSource = {
+  /** Damage amount */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
+};
+
 export type KillDamageSourceType =
   | 'ABILITY'
   | 'FALL_DAMAGE'
@@ -1747,30 +2135,30 @@ export type KillDamageSourceType =
 export type KillFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<KillFilterInput>>;
   /** Percent of the total damage done by the killer */
-  readonly damagePercent?: InputMaybe<ByteOperationFilterInput>;
+  readonly damagePercent?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Specifies the instance of a scenario this kill happened in */
-  readonly instanceId?: InputMaybe<UuidOperationFilterInput>;
+  readonly instanceId?: InputMaybe<IdOperationFilterInput>;
   readonly killerCareer?: InputMaybe<CareerLineOperationFilterInput>;
-  readonly killerCharacterId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly killerGuildId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly killerLevel?: InputMaybe<ByteOperationFilterInput>;
-  readonly killerRenownRank?: InputMaybe<ByteOperationFilterInput>;
+  readonly killerCharacterId?: InputMaybe<IdOperationFilterInput>;
+  readonly killerGuildId?: InputMaybe<IdOperationFilterInput>;
+  readonly killerLevel?: InputMaybe<UnsignedByteOperationFilterInput>;
+  readonly killerRenownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Number of assists */
-  readonly numAssists?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly numAssists?: InputMaybe<UnsignedIntOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<KillFilterInput>>;
   /** ScenarioId, 0 if not in a scenario */
-  readonly scenarioId?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly scenarioId?: InputMaybe<IdOperationFilterInput>;
   /** Id of the skirmish the kill happened in */
-  readonly skirmishId?: InputMaybe<UuidOperationFilterInput>;
+  readonly skirmishId?: InputMaybe<IdOperationFilterInput>;
   /** UTC Timestamp */
-  readonly time?: InputMaybe<IntOperationFilterInput>;
+  readonly time?: InputMaybe<DateTimeOperationFilterInput>;
   readonly victimCareer?: InputMaybe<CareerLineOperationFilterInput>;
-  readonly victimCharacterId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly victimGuildId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly victimLevel?: InputMaybe<ByteOperationFilterInput>;
-  readonly victimRenownRank?: InputMaybe<ByteOperationFilterInput>;
+  readonly victimCharacterId?: InputMaybe<IdOperationFilterInput>;
+  readonly victimGuildId?: InputMaybe<IdOperationFilterInput>;
+  readonly victimLevel?: InputMaybe<UnsignedByteOperationFilterInput>;
+  readonly victimRenownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Zone Id */
-  readonly zoneId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly zoneId?: InputMaybe<IdOperationFilterInput>;
 };
 
 export type KillGuildLeaderboardEntry = {
@@ -1826,6 +2214,40 @@ export type KillsHeatmapPoint = {
   readonly y: Scalars['UnsignedInt']['output'];
 };
 
+/** Major or minor landmark */
+export type LandmarkImportance =
+  | 'MAJOR'
+  | 'MINOR';
+
+/** A landmark's pin on a zone's map */
+export type LandmarkMapPoint = Location & MapPoint & SearchContent & {
+  readonly __typename?: 'LandmarkMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** War Journal glyphs the landmark needs */
+  readonly glyphs: ReadonlyArray<Scalars['UnsignedShort']['output']>;
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Major or minor landmark */
+  readonly importance: LandmarkImportance;
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Number of the point in its zone (its id in mappoints.xml) */
+  readonly number: Scalars['UnsignedShort']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+  /** Special kind of landmark, given to the map tooltip */
+  readonly specialType?: Maybe<Scalars['UnsignedShort']['output']>;
+};
+
 /** A connection to a list of items. */
 export type LeaderboardConnection = {
   readonly __typename?: 'LeaderboardConnection';
@@ -1846,13 +2268,33 @@ export type LeaderboardEdge = {
   readonly node: RankedLeaderboardCharacter;
 };
 
+export type ListFilterInputTypeOfScenarioScoreboardEntryFilterInput = {
+  readonly all?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
+  readonly any?: InputMaybe<Scalars['Boolean']['input']>;
+  readonly none?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
+  readonly some?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
+};
+
+export type ListIdOperationFilterInput = {
+  readonly all?: InputMaybe<IdOperationFilterInput>;
+  readonly any?: InputMaybe<Scalars['Boolean']['input']>;
+  readonly none?: InputMaybe<IdOperationFilterInput>;
+  readonly some?: InputMaybe<IdOperationFilterInput>;
+};
+
 export type LiveEvent = Event & SearchContent & {
   readonly __typename?: 'LiveEvent';
   readonly endTime: Scalars['DateTime']['output'];
-  /** Id of the content */
   readonly id: Scalars['ID']['output'];
   readonly name: Scalars['String']['output'];
   readonly startTime: Scalars['DateTime']['output'];
+};
+
+export type Location = {
+  /** Name */
+  readonly name: Scalars['String']['output'];
+  /** Position */
+  readonly position: Position;
 };
 
 export type LongOperationFilterInput = {
@@ -1870,6 +2312,16 @@ export type LongOperationFilterInput = {
   readonly nlte?: InputMaybe<Scalars['Long']['input']>;
 };
 
+/** A point of a zone's map (its mappoints.xml): a pin, a zone transition or a text point. Each kind is a type of its own */
+export type MapPoint = {
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+};
+
 export type MapSetup = {
   readonly __typename?: 'MapSetup';
   /** The unique id of the map setup */
@@ -1883,6 +2335,12 @@ export type MapSetup = {
   /** The SE corner Y coordinate of the map */
   readonly seCornerY: Scalars['Int']['output'];
 };
+
+/** Side of its point a map text is drawn from */
+export type MapTextAnchor =
+  | 'CENTER'
+  | 'LEFT'
+  | 'RIGHT';
 
 /** A connection to a list of items. */
 export type MembersConnection = {
@@ -1906,11 +2364,39 @@ export type MembersEdge = {
   readonly node: GuildMember;
 };
 
+export type NullableOfCreatureTitleOperationFilterInput = {
+  readonly eq?: InputMaybe<CreatureTitle>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<CreatureTitle>>>;
+  readonly neq?: InputMaybe<CreatureTitle>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<CreatureTitle>>>;
+};
+
 export type NullableOfTomeSectionOperationFilterInput = {
   readonly eq?: InputMaybe<TomeOfKnowledgeSection>;
   readonly in?: InputMaybe<ReadonlyArray<InputMaybe<TomeOfKnowledgeSection>>>;
   readonly neq?: InputMaybe<TomeOfKnowledgeSection>;
   readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<TomeOfKnowledgeSection>>>;
+};
+
+/** An objective of any kind: battlefield, keep, city or scenario (the objectives table) */
+export type Objective = {
+  readonly __typename?: 'Objective';
+  /** Objective id */
+  readonly id: Scalars['ID']['output'];
+  /** Whether it is a battlefield (RvR) objective */
+  readonly isBattlefield: Scalars['Boolean']['output'];
+  /** Whether it is a city objective */
+  readonly isCity: Scalars['Boolean']['output'];
+  /** Objective level */
+  readonly level: Scalars['Int']['output'];
+  /** Objective name */
+  readonly name: Scalars['String']['output'];
+  /** Zone the objective is in; null for none */
+  readonly zone?: Maybe<Zone>;
+  /** Percent of zone control the objective grants Destruction */
+  readonly zoneControlPercentDestruction: Scalars['Int']['output'];
+  /** Percent of zone control the objective grants Order */
+  readonly zoneControlPercentOrder: Scalars['Int']['output'];
 };
 
 /** Information about pagination in a connection. */
@@ -1931,6 +2417,17 @@ export type PlayerFeudFilterInput = {
   readonly player2Id: Scalars['ID']['input'];
 };
 
+/** Damage dealt by a player */
+export type PlayerKillDamage = KillDamageSource & {
+  readonly __typename?: 'PlayerKillDamage';
+  /** By ability */
+  readonly abilities: ReadonlyArray<AbilityKillDamage>;
+  /** The character doing the damage */
+  readonly attacker?: Maybe<Character>;
+  /** Amount of damage dealt */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
+};
+
 export type Position = {
   readonly __typename?: 'Position';
   /** The map setup of the zone */
@@ -1947,11 +2444,11 @@ export type Position = {
   readonly zoneId: Scalars['UnsignedShort']['output'];
 };
 
-export type PublicQuest = SearchContent & {
+export type PublicQuest = Location & SearchContent & {
   readonly __typename?: 'PublicQuest';
   readonly difficulty: PublicQuestDifficulty;
   readonly id: Scalars['ID']['output'];
-  readonly name?: Maybe<Scalars['String']['output']>;
+  readonly name: Scalars['String']['output'];
   readonly position: Position;
   readonly type: PublicQuestType;
 };
@@ -1961,6 +2458,45 @@ export type PublicQuestDifficulty =
   | 'HARD'
   | 'MEDIUM'
   | 'VERY_HARD';
+
+/** A public quest's pin on a zone's map */
+export type PublicQuestMapPoint = Location & MapPoint & {
+  readonly __typename?: 'PublicQuestMapPoint';
+  /** Where Destruction's pin is, when the map shows a neutral quest to each realm at its own place */
+  readonly destructionPosition?: Maybe<Position>;
+  /** Difficulty of the public quest */
+  readonly difficulty: PublicQuestDifficulty;
+  /** Icon set of the pin */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the public quest */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the public quest runs during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Name of the public quest */
+  readonly name: Scalars['String']['output'];
+  /** Highest group size the tooltip suggests; null is no upper end */
+  readonly playersMax?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Lowest group size the tooltip suggests */
+  readonly playersMin: Scalars['UnsignedByte']['output'];
+  /** Where the pin is; Order's when Destruction has a pin of its own */
+  readonly position: Position;
+  /** Highest rank the tooltip shows the quest for; null is no upper end */
+  readonly rankMax?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Lowest rank the tooltip shows the quest for */
+  readonly rankMin: Scalars['UnsignedByte']['output'];
+  /** Realm that may take part; NEUTRAL is both */
+  readonly realm?: Maybe<Realm>;
+  /** Rewards the tooltip shows; null is none given */
+  readonly rewards?: Maybe<PublicQuestRewards>;
+};
+
+/** Rewards a public quest's map tooltip shows */
+export type PublicQuestRewards =
+  | 'ADVANCED'
+  | 'BASIC'
+  | 'NORMAL';
 
 export type PublicQuestType =
   | 'CITY_SIEGE'
@@ -1974,12 +2510,8 @@ export type Query = {
   readonly __typename?: 'Query';
   /** Get an ability by its ID. */
   readonly ability?: Maybe<AbilityInfo>;
-  /** Number of characters participating in one or more kills during the period */
-  readonly activeCharactersStats?: Maybe<Scalars['NonNegativeInt']['output']>;
-  /** Get one chapter */
-  readonly chapter?: Maybe<Chapter>;
-  /** Query for chapters matching a filter */
-  readonly chapters?: Maybe<ChaptersConnection>;
+  /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. */
+  readonly activeCharactersSeries: ReadonlyArray<ActiveCharactersPoint>;
   /** Get one character */
   readonly character?: Maybe<Character>;
   /** Query for CharacterRatings matching a filter */
@@ -2031,7 +2563,7 @@ export type Query = {
   /** Get scenario result from instance id */
   readonly scenario?: Maybe<ScenarioRecord>;
   /** Query for scenario records matching a filter */
-  readonly scenarios?: Maybe<ScenariosConnection>;
+  readonly scenarios?: Maybe<ScenarioRecordsConnection>;
   /** Unified search */
   readonly search?: Maybe<SearchConnection>;
   /** Get one skirmish */
@@ -2064,6 +2596,8 @@ export type Query = {
   readonly warJournalStorylines: ReadonlyArray<WarJournalStoryline>;
   readonly weeklyGuildKillLeaderboard: ReadonlyArray<KillGuildLeaderboardEntry>;
   readonly weeklyKillLeaderboard: ReadonlyArray<KillLeaderboardEntry>;
+  /** Get one Zone by Id */
+  readonly zone?: Maybe<Zone>;
 };
 
 
@@ -2072,27 +2606,13 @@ export type QueryAbilityArgs = {
 };
 
 
-export type QueryActiveCharactersStatsArgs = {
+export type QueryActiveCharactersSeriesArgs = {
   career?: InputMaybe<Career>;
   from: Scalars['DateTime']['input'];
   maxLevel?: InputMaybe<Scalars['Byte']['input']>;
   minLevel?: InputMaybe<Scalars['Byte']['input']>;
+  realm?: InputMaybe<Realm>;
   to: Scalars['DateTime']['input'];
-};
-
-
-export type QueryChapterArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryChaptersArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  before?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  last?: InputMaybe<Scalars['Int']['input']>;
-  order?: InputMaybe<ReadonlyArray<ChapterSortInput>>;
-  where?: InputMaybe<ChapterFilterInput>;
 };
 
 
@@ -2224,6 +2744,7 @@ export type QueryItemsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<ReadonlyArray<ItemSortInput>>;
   usableByCareer?: InputMaybe<Career>;
+  usableByCharacter?: InputMaybe<Scalars['ID']['input']>;
   where?: InputMaybe<ItemFilterInput>;
 };
 
@@ -2417,36 +2938,45 @@ export type QueryWeeklyKillLeaderboardArgs = {
   year: Scalars['Int']['input'];
 };
 
+
+export type QueryZoneArgs = {
+  id: Scalars['ID']['input'];
+};
+
 /** Info about a quest */
 export type Quest = SearchContent & {
   readonly __typename?: 'Quest';
   /** Available to careers */
   readonly careerRestriction: ReadonlyArray<Career>;
   /** Number of choice rewards */
-  readonly choiceCount: Scalars['Byte']['output'];
+  readonly choiceCount: Scalars['UnsignedByte']['output'];
   /** Description */
   readonly description?: Maybe<Scalars['String']['output']>;
-  /** Gold reward (in brass coins) */
+  /** Expiration time */
+  readonly expireTime?: Maybe<Scalars['Duration']['output']>;
+  /** Gold reward (in copper coins) */
   readonly gold: Scalars['UnsignedInt']['output'];
   /** Id of the quest */
   readonly id: Scalars['ID']['output'];
   /** Journal Entry Text */
   readonly journalEntry?: Maybe<Scalars['String']['output']>;
   /** Maximum level */
-  readonly maxLevel: Scalars['Byte']['output'];
+  readonly maxLevel: Scalars['UnsignedByte']['output'];
   /** Maximum renown */
-  readonly maxRenown: Scalars['Byte']['output'];
+  readonly maxRenown: Scalars['UnsignedByte']['output'];
   /** Minimum level */
-  readonly minLevel: Scalars['Byte']['output'];
+  readonly minLevel: Scalars['UnsignedByte']['output'];
   /** Minimum renown */
-  readonly minRenown: Scalars['Byte']['output'];
+  readonly minRenown: Scalars['UnsignedByte']['output'];
   /** Name */
   readonly name: Scalars['String']['output'];
   /** Objectives */
   readonly objectives: ReadonlyArray<QuestObjective>;
   /** Available to races */
   readonly raceRestriction: ReadonlyArray<Race>;
-  /** Repeatable Type */
+  /** Repeatable time, if repeatable type is set */
+  readonly repeatableTime: Scalars['Duration']['output'];
+  /** Repeatable type */
   readonly repeatableType: QuestRepeatableType;
   /** Choice rewards */
   readonly rewardsChoice: ReadonlyArray<QuestReward>;
@@ -2463,11 +2993,23 @@ export type Quest = SearchContent & {
 export type QuestFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<QuestFilterInput>>;
   readonly careerRestriction?: InputMaybe<CareerMaskOperationFilterInput>;
-  readonly id?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly expireTime?: InputMaybe<DurationOperationFilterInput>;
+  /** Money Reward in copper coins */
+  readonly gold?: InputMaybe<UnsignedIntOperationFilterInput>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
+  /** Minimum level to accept quest */
+  readonly minLevel?: InputMaybe<UnsignedByteOperationFilterInput>;
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<QuestFilterInput>>;
   readonly raceRestriction?: InputMaybe<RaceMaskOperationFilterInput>;
+  /** Realm of the NPCs that give the quest; NEUTRAL if none do or they are of more than one realm */
+  readonly realm?: InputMaybe<RealmsOperationFilterInput>;
+  /** Repeat time for the quest if repeatableType is not None */
+  readonly repeatableTime?: InputMaybe<DurationOperationFilterInput>;
+  readonly repeatableType?: InputMaybe<QuestRepeatableTypeOperationFilterInput>;
   readonly type?: InputMaybe<QuestTypeFlagsOperationFilterInput>;
+  /** XP Reward */
+  readonly xp?: InputMaybe<UnsignedIntOperationFilterInput>;
 };
 
 /** Info about a quest objective */
@@ -2487,6 +3029,13 @@ export type QuestRepeatableType =
   /** Each Week */
   | 'WEEKLY';
 
+export type QuestRepeatableTypeOperationFilterInput = {
+  readonly eq?: InputMaybe<QuestRepeatableType>;
+  readonly in?: InputMaybe<ReadonlyArray<QuestRepeatableType>>;
+  readonly neq?: InputMaybe<QuestRepeatableType>;
+  readonly nin?: InputMaybe<ReadonlyArray<QuestRepeatableType>>;
+};
+
 /** Info about a quest reward */
 export type QuestReward = {
   readonly __typename?: 'QuestReward';
@@ -2497,9 +3046,17 @@ export type QuestReward = {
 };
 
 export type QuestSortInput = {
+  readonly careerRestriction?: InputMaybe<SortEnumType>;
+  /** Money Reward in copper coins */
+  readonly gold?: InputMaybe<SortEnumType>;
   readonly id?: InputMaybe<SortEnumType>;
+  /** Minimum level to accept quest */
+  readonly minLevel?: InputMaybe<SortEnumType>;
   readonly name?: InputMaybe<SortEnumType>;
+  readonly raceRestriction?: InputMaybe<SortEnumType>;
   readonly type?: InputMaybe<SortEnumType>;
+  /** XP Reward */
+  readonly xp?: InputMaybe<SortEnumType>;
 };
 
 export type QuestTypeFlags =
@@ -2616,7 +3173,7 @@ export type RankedLeaderboardCharacter = {
   /** Rating type */
   readonly ratingType: RankedLeaderboardRatingType;
   /** Renown rank after last match in season */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
   /** Season ID */
   readonly seasonId: Scalars['UnsignedShort']['output'];
   /** Wins */
@@ -2754,15 +3311,19 @@ export type ScenarioQueueType =
 export type ScenarioRecord = {
   readonly __typename?: 'ScenarioRecord';
   /** The end time of the scenario */
-  readonly endTime: Scalars['Long']['output'];
+  readonly endTime: Scalars['DateTime']['output'];
   /** Scenario instance Id */
   readonly id: Scalars['ID']['output'];
   /** The kills that occurred in the scenario */
   readonly kills: ReadonlyArray<Kill>;
+  /** Total number of deaths in the scenario */
+  readonly numDeaths: Scalars['Long']['output'];
+  /** Total number of players in the scenario */
+  readonly numPlayers: Scalars['Int']['output'];
   /** Points for each team, 0 is order, 1 is destruction */
   readonly points: ReadonlyArray<Maybe<Scalars['UnsignedInt']['output']>>;
   /** Queue type */
-  readonly queueType: Scalars['Byte']['output'];
+  readonly queueType: Scalars['UnsignedByte']['output'];
   /** Scenario information */
   readonly scenario: Scenario;
   /** Scenario Id */
@@ -2772,36 +3333,96 @@ export type ScenarioRecord = {
   /** The skirmishes that occurred in the scenario */
   readonly skirmishes: ReadonlyArray<Skirmish>;
   /** The start time of the scenario */
-  readonly startTime: Scalars['Long']['output'];
+  readonly startTime: Scalars['DateTime']['output'];
   /** Scenario tier */
-  readonly tier: Scalars['Byte']['output'];
+  readonly tier: Scalars['UnsignedByte']['output'];
+  /** If the scenario was ended by surrender */
+  readonly wasSurrender: Scalars['Boolean']['output'];
   /** Winning team, 0 is order, 1 is destruction */
-  readonly winner: Scalars['Byte']['output'];
+  readonly winner?: Maybe<Scalars['UnsignedByte']['output']>;
 };
 
 export type ScenarioRecordFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<ScenarioRecordFilterInput>>;
   /** The end time of the scenario */
-  readonly endTime?: InputMaybe<LongOperationFilterInput>;
+  readonly endTime?: InputMaybe<DateTimeOperationFilterInput>;
   /** Scenario instance Id */
-  readonly id?: InputMaybe<UuidOperationFilterInput>;
+  readonly id?: InputMaybe<IdOperationFilterInput>;
+  /** Total number of deaths in the scenario */
+  readonly numDeaths?: InputMaybe<LongOperationFilterInput>;
+  /** Total number of players in the scenario */
+  readonly numPlayers?: InputMaybe<IntOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<ScenarioRecordFilterInput>>;
   /** Queue type */
-  readonly queueType?: InputMaybe<ByteOperationFilterInput>;
+  readonly queueType?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Scenario Id */
-  readonly scenarioId?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly scenarioId?: InputMaybe<IdOperationFilterInput>;
+  /** Scoreboard entries */
+  readonly scoreboardEntries?: InputMaybe<ListFilterInputTypeOfScenarioScoreboardEntryFilterInput>;
   /** The start time of the scenario */
-  readonly startTime?: InputMaybe<LongOperationFilterInput>;
+  readonly startTime?: InputMaybe<DateTimeOperationFilterInput>;
   /** Scenario tier */
-  readonly tier?: InputMaybe<ByteOperationFilterInput>;
+  readonly tier?: InputMaybe<UnsignedByteOperationFilterInput>;
+  /** If scenario ended by surrender */
+  readonly wasSurrender?: InputMaybe<BooleanOperationFilterInput>;
   /** Winning team, 0 is order, 1 is destruction */
-  readonly winner?: InputMaybe<ByteOperationFilterInput>;
+  readonly winner?: InputMaybe<UnsignedByteOperationFilterInput>;
+};
+
+/** A connection to a list of items. */
+export type ScenarioRecordsConnection = {
+  readonly __typename?: 'ScenarioRecordsConnection';
+  /** Average duration of all matching scenarios */
+  readonly averageDuration: Scalars['Duration']['output'];
+  /** Average number of kills of all matching scenarios */
+  readonly averageKills: Scalars['Float']['output'];
+  /** Average number of players of all matching scenarios */
+  readonly averagePlayers: Scalars['Float']['output'];
+  /** A list of edges. */
+  readonly edges?: Maybe<ReadonlyArray<ScenarioRecordsEdge>>;
+  /** Max duration of all matching scenarios */
+  readonly maxDuration: Scalars['Duration']['output'];
+  /** Max number of kills of all matching scenarios */
+  readonly maxKills: Scalars['Float']['output'];
+  /** Max number of players of all matching scenarios */
+  readonly maxPlayers: Scalars['Float']['output'];
+  /** Median duration of all matching scenarios */
+  readonly medianDuration: Scalars['Duration']['output'];
+  /** Median number of kills of all matching scenarios */
+  readonly medianKills: Scalars['Float']['output'];
+  /** Median number of players of all matching scenarios */
+  readonly medianPlayers: Scalars['Float']['output'];
+  /** Min duration of all matching scenarios */
+  readonly minDuration: Scalars['Duration']['output'];
+  /** Min number of kills of all matching scenarios */
+  readonly minKills: Scalars['Float']['output'];
+  /** Min number of players of all matching scenarios */
+  readonly minPlayers: Scalars['Float']['output'];
+  /** A flattened list of the nodes. */
+  readonly nodes?: Maybe<ReadonlyArray<ScenarioRecord>>;
+  /** Information to aid in pagination. */
+  readonly pageInfo: PageInfo;
+  /** Identifies the total count of items in the connection. */
+  readonly totalCount: Scalars['Int']['output'];
+  /** Number of unique characters across all matching scenarios */
+  readonly uniqueCharacters: Scalars['Int']['output'];
+};
+
+/** An edge in a connection. */
+export type ScenarioRecordsEdge = {
+  readonly __typename?: 'ScenarioRecordsEdge';
+  /** A cursor for use in pagination. */
+  readonly cursor: Scalars['String']['output'];
+  /** The item at the end of the edge. */
+  readonly node: ScenarioRecord;
 };
 
 export type ScenarioScoreboardEntry = {
   readonly __typename?: 'ScenarioScoreboardEntry';
   /** Character information */
   readonly character: Character;
+  /** Damage contributing to kills of creatures */
+  readonly creatureKillDamage: Scalars['UnsignedInt']['output'];
   /** Damage */
   readonly damage: Scalars['UnsignedInt']['output'];
   /** Damage Received */
@@ -2816,10 +3437,12 @@ export type ScenarioScoreboardEntry = {
   readonly healing: Scalars['UnsignedInt']['output'];
   /** Healing of others */
   readonly healingOthers: Scalars['UnsignedInt']['output'];
-  /** Healing of self */
+  /** Healing Received */
   readonly healingReceived: Scalars['UnsignedInt']['output'];
   /** Healing of self */
   readonly healingSelf: Scalars['UnsignedInt']['output'];
+  /** If the player has been in a guild premade (6 or more players of the same guild) during the scenario */
+  readonly isGuildPremade: Scalars['Boolean']['output'];
   /** Damage contributing to kills */
   readonly killDamage: Scalars['UnsignedInt']['output'];
   /** Kills */
@@ -2827,9 +3450,17 @@ export type ScenarioScoreboardEntry = {
   /** Solo Kills */
   readonly killsSolo: Scalars['UnsignedInt']['output'];
   /** Level at the time of the scenario */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
+  /** Medals earned during the scenario */
+  readonly medals: Scalars['UnsignedInt']['output'];
   /** Objective Score */
   readonly objectiveScore: Scalars['UnsignedInt']['output'];
+  /** The premade the player queued in, numbered from 1 and unique within the scenario across both teams; null if no one else in the scenario queued in the player's group */
+  readonly premadeGroup?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** How many players in the scenario queued in the player's group, the player included: 1 if they queued alone, null if the scenario was recorded before premades were */
+  readonly premadeSize?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** The warband the player queued in, numbered from 1 and unique within the scenario across both teams, when the warband's players in the scenario are in two or more of its groups; null otherwise */
+  readonly premadeWarband?: Maybe<Scalars['UnsignedByte']['output']>;
   /** Damage Prevented */
   readonly protection: Scalars['UnsignedInt']['output'];
   /** Protection of others */
@@ -2841,11 +3472,26 @@ export type ScenarioScoreboardEntry = {
   /** If true the player left the scenario before it ended */
   readonly quitter: Scalars['Boolean']['output'];
   /** Renown rank at the time of the scenario */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
   /** Resurrections */
   readonly resurrectionsDone: Scalars['UnsignedInt']['output'];
   /** The team of the player. Normally Order=0, Destruction=1. */
-  readonly team: Scalars['Byte']['output'];
+  readonly team: Scalars['UnsignedByte']['output'];
+};
+
+export type ScenarioScoreboardEntryFilterInput = {
+  readonly and?: InputMaybe<ReadonlyArray<ScenarioScoreboardEntryFilterInput>>;
+  /** Character Id */
+  readonly characterId?: InputMaybe<IdOperationFilterInput>;
+  /** Guild Id */
+  readonly guildId?: InputMaybe<IdOperationFilterInput>;
+  /** If there's at least 6 or more players from the same guild in the scenario */
+  readonly isGuildPremade?: InputMaybe<BooleanOperationFilterInput>;
+  /** If the entry is on the winning team */
+  readonly isWinner?: InputMaybe<BooleanOperationFilterInput>;
+  readonly or?: InputMaybe<ReadonlyArray<ScenarioScoreboardEntryFilterInput>>;
+  /** How many players in the scenario queued in the player's group: 1 if alone, null if recorded before premades were */
+  readonly premadeSize?: InputMaybe<UnsignedByteOperationFilterInput>;
 };
 
 export type ScenarioType =
@@ -2871,29 +3517,8 @@ export type ScenarioType =
   | 'PICK_UP_GROUP_RANDOM'
   | 'RANDOM6V6'
   | 'REVERSE_DAEMON_BALL'
-  | 'ROTATING_KING_OF_THE_HILL';
-
-/** A connection to a list of items. */
-export type ScenariosConnection = {
-  readonly __typename?: 'ScenariosConnection';
-  /** A list of edges. */
-  readonly edges?: Maybe<ReadonlyArray<ScenariosEdge>>;
-  /** A flattened list of the nodes. */
-  readonly nodes?: Maybe<ReadonlyArray<ScenarioRecord>>;
-  /** Information to aid in pagination. */
-  readonly pageInfo: PageInfo;
-  /** Identifies the total count of items in the connection. */
-  readonly totalCount: Scalars['Int']['output'];
-};
-
-/** An edge in a connection. */
-export type ScenariosEdge = {
-  readonly __typename?: 'ScenariosEdge';
-  /** A cursor for use in pagination. */
-  readonly cursor: Scalars['String']['output'];
-  /** The item at the end of the edge. */
-  readonly node: ScenarioRecord;
-};
+  | 'ROTATING_KING_OF_THE_HILL'
+  | 'SCRIPTED';
 
 /** A connection to a list of items. */
 export type ScoreboardEntriesConnection = {
@@ -2945,16 +3570,10 @@ export type SearchEdge = {
   readonly node: SearchContent;
 };
 
-export type Sex =
-  /** Female */
-  | 'FEMALE'
-  /** Male */
-  | 'MALE';
-
 export type Skirmish = {
   readonly __typename?: 'Skirmish';
   /** UTC Timestamp of Skirmish end */
-  readonly endTime: Scalars['Long']['output'];
+  readonly endTime: Scalars['DateTime']['output'];
   /** Heatmap of kills that happened during this skirmish primary zone */
   readonly heatmap: ReadonlyArray<KillsHeatmapPoint>;
   /** Skirmish Id */
@@ -2962,9 +3581,9 @@ export type Skirmish = {
   /** Scenario instance, null if not in a scenario */
   readonly instance?: Maybe<ScenarioRecord>;
   /** Damage leading to player kills in this skirmish */
-  readonly killDamage: ReadonlyArray<KillDamage>;
+  readonly killDamage: ReadonlyArray<SkirmishKillDamage>;
   /** Damage leading to player kills in this skirmish from a specific character */
-  readonly killDamageByCharacter: ReadonlyArray<KillDamage>;
+  readonly killDamageByCharacter: ReadonlyArray<SkirmishKillDamage>;
   /** Kills that happened during this skirmish */
   readonly kills?: Maybe<KillsConnection>;
   /** Total number of kills that happened during this skirmish */
@@ -2988,7 +3607,7 @@ export type Skirmish = {
   /** Scoreboard entries */
   readonly scoreboardEntries?: Maybe<ScoreboardEntriesConnection>;
   /** UTC Timestamp of Skirmish start */
-  readonly startTime: Scalars['Long']['output'];
+  readonly startTime: Scalars['DateTime']['output'];
   /** Top guilds by kills */
   readonly topGuildsByKills: ReadonlyArray<SkirmishTopGuild>;
   /** Top guilds by players */
@@ -3020,9 +3639,9 @@ export type SkirmishScoreboardEntriesArgs = {
 export type SkirmishFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<SkirmishFilterInput>>;
   /** End time */
-  readonly endTime?: InputMaybe<LongOperationFilterInput>;
+  readonly endTime?: InputMaybe<DateTimeOperationFilterInput>;
   /** Scenario instance */
-  readonly instanceId?: InputMaybe<UuidOperationFilterInput>;
+  readonly instanceId?: InputMaybe<IdOperationFilterInput>;
   /** Total number of kills */
   readonly numberOfKills?: InputMaybe<IntOperationFilterInput>;
   /** Total number of kills for destruction */
@@ -3037,13 +3656,28 @@ export type SkirmishFilterInput = {
   readonly numberOfPlayersOrder?: InputMaybe<IntOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<SkirmishFilterInput>>;
   /** Primary Area */
-  readonly primaryAreaId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly primaryAreaId?: InputMaybe<IdOperationFilterInput>;
   /** Primary Zone */
-  readonly primaryZoneId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly primaryZoneId?: InputMaybe<IdOperationFilterInput>;
   /** Scenario Id */
-  readonly scenarioId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly scenarioId?: InputMaybe<IdOperationFilterInput>;
   /** Start time */
-  readonly startTime?: InputMaybe<LongOperationFilterInput>;
+  readonly startTime?: InputMaybe<DateTimeOperationFilterInput>;
+};
+
+/** Damage dealt by a player in a skirmish */
+export type SkirmishKillDamage = KillDamageSource & {
+  readonly __typename?: 'SkirmishKillDamage';
+  /** Ability information */
+  readonly ability?: Maybe<AbilityInfo>;
+  /** The character doing the damage */
+  readonly attacker?: Maybe<Character>;
+  /** Type of attacker */
+  readonly attackerType: KillDamageAttackerType;
+  /** Damage amount */
+  readonly damageAmount: Scalars['UnsignedInt']['output'];
+  /** Type of damage source */
+  readonly damageType: KillDamageSourceType;
 };
 
 export type SkirmishScoreboardEntry = {
@@ -3052,6 +3686,8 @@ export type SkirmishScoreboardEntry = {
   readonly career: Career;
   /** Character information */
   readonly character: Character;
+  /** Damage contributing to kills of creatures */
+  readonly creatureKillDamage: Scalars['UnsignedInt']['output'];
   /** Damage */
   readonly damage: Scalars['UnsignedInt']['output'];
   /** Damage Received */
@@ -3077,7 +3713,7 @@ export type SkirmishScoreboardEntry = {
   /** Solo Kills */
   readonly killsSolo: Scalars['UnsignedInt']['output'];
   /** Level at the time of the scenario */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Damage Prevented */
   readonly protection: Scalars['UnsignedInt']['output'];
   /** Protection of others */
@@ -3089,12 +3725,13 @@ export type SkirmishScoreboardEntry = {
   /** The realm of the player */
   readonly realm: Realm;
   /** Renown rank at the time of the scenario */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
   /** Resurrections */
   readonly resurrectionsDone: Scalars['UnsignedInt']['output'];
 };
 
 export type SkirmishScoreboardEntrySortInput = {
+  readonly creatureKillDamage?: InputMaybe<SortEnumType>;
   readonly damage?: InputMaybe<SortEnumType>;
   readonly deathBlows?: InputMaybe<SortEnumType>;
   readonly deaths?: InputMaybe<SortEnumType>;
@@ -3270,6 +3907,31 @@ export type StringOperationFilterInput = {
   readonly startsWith?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** A text drawn on a zone's map; its name is the text */
+export type TextMapPoint = Location & MapPoint & {
+  readonly __typename?: 'TextMapPoint';
+  /** Side of the point the text is drawn from */
+  readonly anchor: MapTextAnchor;
+  /** Blue of the text's colour */
+  readonly colorB: Scalars['UnsignedByte']['output'];
+  /** Green of the text's colour */
+  readonly colorG: Scalars['UnsignedByte']['output'];
+  /** Red of the text's colour */
+  readonly colorR: Scalars['UnsignedByte']['output'];
+  /** Font of the text, e.g. font_default_text_giant */
+  readonly font: Scalars['String']['output'];
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Number of the point in its zone (its id in mappoints.xml) */
+  readonly number: Scalars['UnsignedShort']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+};
+
 export type TomeHelpType =
   | 'ADVANCED_HELP'
   | 'BEGINNER_HELP'
@@ -3321,7 +3983,7 @@ export type TomeOfKnowledgeAchievementEntryFilterInput = {
   readonly description?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<TomeOfKnowledgeAchievementEntryFilterInput>>;
   /** SubType */
-  readonly tomeAchievementSubTypeId?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly tomeAchievementSubTypeId?: InputMaybe<UnsignedIntOperationFilterInput>;
 };
 
 export type TomeOfKnowledgeAchievementReward = {
@@ -3410,7 +4072,7 @@ export type TomeOfKnowledgeEntryFilterInput = {
   /** Type */
   readonly type?: InputMaybe<TomeHelpTypeOperationFilterInput>;
   /** XP reward */
-  readonly xp?: InputMaybe<UnsignedIntOperationFilterInputType>;
+  readonly xp?: InputMaybe<UnsignedIntOperationFilterInput>;
 };
 
 /** Tome Of Knowledge sections */
@@ -3438,6 +4100,36 @@ export type TradeSkill =
   | 'SALVAGING'
   | 'SCAVENGING'
   | 'TALISMAN_MAKING';
+
+export type UnsignedByteOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly gt?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly gte?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedByte']['input']>>>;
+  readonly lt?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly lte?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly neq?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly ngt?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly ngte?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedByte']['input']>>>;
+  readonly nlt?: InputMaybe<Scalars['UnsignedByte']['input']>;
+  readonly nlte?: InputMaybe<Scalars['UnsignedByte']['input']>;
+};
+
+export type UnsignedIntOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly gt?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly gte?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedInt']['input']>>>;
+  readonly lt?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly lte?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly neq?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly ngt?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly ngte?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedInt']['input']>>>;
+  readonly nlt?: InputMaybe<Scalars['UnsignedInt']['input']>;
+  readonly nlte?: InputMaybe<Scalars['UnsignedInt']['input']>;
+};
 
 export type UnsignedIntOperationFilterInputType = {
   readonly eq?: InputMaybe<Scalars['UnsignedInt']['input']>;
@@ -3467,6 +4159,21 @@ export type UnsignedLongOperationFilterInputType = {
   readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedLong']['input']>>>;
   readonly nlt?: InputMaybe<Scalars['UnsignedLong']['input']>;
   readonly nlte?: InputMaybe<Scalars['UnsignedLong']['input']>;
+};
+
+export type UnsignedShortOperationFilterInput = {
+  readonly eq?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly gt?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly gte?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedShort']['input']>>>;
+  readonly lt?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly lte?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly neq?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly ngt?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly ngte?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UnsignedShort']['input']>>>;
+  readonly nlt?: InputMaybe<Scalars['UnsignedShort']['input']>;
+  readonly nlte?: InputMaybe<Scalars['UnsignedShort']['input']>;
 };
 
 export type UnsignedShortOperationFilterInputType = {
@@ -3504,21 +4211,6 @@ export type UsedToPurchaseEdge = {
   readonly cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   readonly node: VendorItem;
-};
-
-export type UuidOperationFilterInput = {
-  readonly eq?: InputMaybe<Scalars['UUID']['input']>;
-  readonly gt?: InputMaybe<Scalars['UUID']['input']>;
-  readonly gte?: InputMaybe<Scalars['UUID']['input']>;
-  readonly in?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UUID']['input']>>>;
-  readonly lt?: InputMaybe<Scalars['UUID']['input']>;
-  readonly lte?: InputMaybe<Scalars['UUID']['input']>;
-  readonly neq?: InputMaybe<Scalars['UUID']['input']>;
-  readonly ngt?: InputMaybe<Scalars['UUID']['input']>;
-  readonly ngte?: InputMaybe<Scalars['UUID']['input']>;
-  readonly nin?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['UUID']['input']>>>;
-  readonly nlt?: InputMaybe<Scalars['UUID']['input']>;
-  readonly nlte?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 export type VendorItem = {
@@ -3569,9 +4261,9 @@ export type Victim = {
   /** Guild at the time of the kill */
   readonly guild?: Maybe<Guild>;
   /** Level at the time of the kill */
-  readonly level: Scalars['Byte']['output'];
+  readonly level: Scalars['UnsignedByte']['output'];
   /** Renown rank at the time of the kill */
-  readonly renownRank: Scalars['Byte']['output'];
+  readonly renownRank: Scalars['UnsignedByte']['output'];
 };
 
 /** Activities in a War Journal entry */
@@ -3594,17 +4286,17 @@ export type WarJournalActivityTask = {
 };
 
 /** Entries in the War Journal */
-export type WarJournalEntry = {
+export type WarJournalEntry = SearchContent & {
   readonly __typename?: 'WarJournalEntry';
   readonly activities: ReadonlyArray<WarJournalActivity>;
   readonly area?: Maybe<ZoneArea>;
   readonly id: Scalars['ID']['output'];
+  /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
   readonly influenceRewards: ReadonlyArray<ChapterInfluenceReward>;
   readonly isRvR: Scalars['Boolean']['output'];
   readonly locationText?: Maybe<Scalars['String']['output']>;
   readonly name: Scalars['String']['output'];
   readonly npcName?: Maybe<Scalars['String']['output']>;
-  readonly position?: Maybe<Position>;
   readonly shortTitle?: Maybe<Scalars['String']['output']>;
   readonly storyline: WarJournalStoryline;
   readonly text?: Maybe<Scalars['String']['output']>;
@@ -3612,19 +4304,25 @@ export type WarJournalEntry = {
   readonly zone?: Maybe<Zone>;
 };
 
+
+/** Entries in the War Journal */
+export type WarJournalEntryInfluenceRewardsArgs = {
+  career?: InputMaybe<Career>;
+};
+
 export type WarJournalEntryFilterInput = {
   readonly and?: InputMaybe<ReadonlyArray<WarJournalEntryFilterInput>>;
-  readonly areaId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly areaId?: InputMaybe<IdOperationFilterInput>;
   readonly isRvR?: InputMaybe<BooleanOperationFilterInput>;
   /** Name of the entry */
   readonly name?: InputMaybe<StringOperationFilterInput>;
   readonly or?: InputMaybe<ReadonlyArray<WarJournalEntryFilterInput>>;
-  readonly storylineId?: InputMaybe<UnsignedIntOperationFilterInputType>;
-  readonly zoneId?: InputMaybe<UnsignedShortOperationFilterInputType>;
+  readonly storylineId?: InputMaybe<IdOperationFilterInput>;
+  readonly zoneId?: InputMaybe<IdOperationFilterInput>;
 };
 
 /** Storylines in the War Journal */
-export type WarJournalStoryline = {
+export type WarJournalStoryline = SearchContent & {
   readonly __typename?: 'WarJournalStoryline';
   readonly entries: ReadonlyArray<WarJournalEntry>;
   readonly id: Scalars['ID']['output'];
@@ -3640,6 +4338,35 @@ export type WarJournalStorylineFilterInput = {
   readonly or?: InputMaybe<ReadonlyArray<WarJournalStorylineFilterInput>>;
 };
 
+/** A war camp's pin on a zone's map */
+export type WarcampMapPoint = Location & MapPoint & SearchContent & {
+  readonly __typename?: 'WarcampMapPoint';
+  /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
+  readonly allowGutter: Scalars['Boolean']['output'];
+  /** Icon set of an objective's or keep's states */
+  readonly iconSet?: Maybe<Scalars['UnsignedByte']['output']>;
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Live event the pin shows during only; null is always */
+  readonly liveEvent?: Maybe<LiveEvent>;
+  /** Icon (mapicons.xml); null is the pin type's default (mappointdefaults.csv) */
+  readonly mapIcon?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Number of the point in its zone (its id in mappoints.xml) */
+  readonly number: Scalars['UnsignedShort']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+  /** Race of the war camp; also gives its realm */
+  readonly race?: Maybe<Faction>;
+  /** Realm of the war camp */
+  readonly realm?: Maybe<Realm>;
+  /** Services shown on the tooltip */
+  readonly services: ReadonlyArray<HubService>;
+};
+
 export type ZandriExpeditionEvent = Event & {
   readonly __typename?: 'ZandriExpeditionEvent';
   readonly endTime?: Maybe<Scalars['DateTime']['output']>;
@@ -3649,17 +4376,27 @@ export type ZandriExpeditionEvent = Event & {
 
 export type Zone = SearchContent & {
   readonly __typename?: 'Zone';
+  /** The areas of the zone */
+  readonly areas: ReadonlyArray<ZoneArea>;
+  /** Creatures in the zone */
+  readonly creatureSpawns: ReadonlyArray<CreatureSpawn>;
   /** The unique id of the zone */
   readonly id: Scalars['ID']['output'];
+  /** Locations in the zone */
+  readonly locations: ReadonlyArray<Location>;
+  /** The points of the zone's map, in their order in its mappoints.xml; not the pins of a live event that isn't an enabled one, which never show */
+  readonly mapPoints: ReadonlyArray<MapPoint>;
   /** The map setup of the zone */
   readonly mapSetup?: Maybe<MapSetup>;
   /** The name of the zone */
   readonly name: Scalars['String']['output'];
+  /** War journal entries in the zone */
+  readonly warJournalEntries: ReadonlyArray<WarJournalEntry>;
 };
 
 export type ZoneArea = {
   readonly __typename?: 'ZoneArea';
-  /** The unique id of the zone area */
+  /** Id of the zone area in the zone */
   readonly id: Scalars['ID']['output'];
   /** The map setup of the zone area */
   readonly mapSetup?: Maybe<MapSetup>;
@@ -3667,6 +4404,21 @@ export type ZoneArea = {
   readonly name?: Maybe<Scalars['String']['output']>;
   /** Zone information */
   readonly zone: Zone;
+};
+
+/** A zone transition on a zone's map; its name is the text the map shows */
+export type ZoneTransitionMapPoint = Location & MapPoint & {
+  readonly __typename?: 'ZoneTransitionMapPoint';
+  /** Unique identifier of the map point */
+  readonly id: Scalars['ID']['output'];
+  /** Place of the point in its zone's mappoints.xml; the client numbers the pins in this order */
+  readonly index: Scalars['UnsignedShort']['output'];
+  /** Internal name of the point */
+  readonly name: Scalars['String']['output'];
+  /** Where the point is; its zone is not always the zone whose map lists it */
+  readonly position: Position;
+  /** Zone the transition leads to */
+  readonly toZone?: Maybe<Zone>;
 };
 
 export type ZoneType =
@@ -3679,10 +4431,10 @@ export type GetCharacterQueryVariables = Exact<{
 }>;
 
 
-export type GetCharacterQuery = { readonly __typename?: 'Query', readonly character?: { readonly __typename?: 'Character', readonly id: string, readonly name: string, readonly level: any, readonly renownRank: any, readonly career: Career, readonly items: ReadonlyArray<{ readonly __typename?: 'CharacterItem', readonly equipSlot: EquipSlot, readonly item: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
+export type GetCharacterQuery = { readonly __typename?: 'Query', readonly character?: { readonly __typename?: 'Character', readonly id: string, readonly name: string, readonly level: any, readonly renownRank: any, readonly career: Career, readonly items: ReadonlyArray<{ readonly __typename?: 'CharacterItem', readonly equipSlot: EquipSlot, readonly item: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
               | { readonly __typename: 'Ability', readonly name?: string | null, readonly description?: string | null }
               | { readonly __typename: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }
-             }> } | null, readonly abilities: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null }>, readonly buffs: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null }> }, readonly talismans: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
+             }> } | null, readonly abilities: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null }>, readonly buffs: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null }> }, readonly talismans: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
               | { readonly __typename: 'Ability', readonly name?: string | null, readonly description?: string | null }
               | { readonly __typename: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }
              }> } | null }> }> } | null };
@@ -3699,7 +4451,7 @@ export type GetItemQueryVariables = Exact<{
 }>;
 
 
-export type GetItemQuery = { readonly __typename?: 'Query', readonly item?: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
+export type GetItemQuery = { readonly __typename?: 'Query', readonly item?: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly description: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string, readonly bonuses: ReadonlyArray<{ readonly __typename?: 'ItemSetBonus', readonly itemsRequired: any, readonly bonus:
           | { readonly __typename: 'Ability', readonly name?: string | null, readonly description?: string | null }
           | { readonly __typename: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }
          }> } | null, readonly abilities: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null, readonly description?: string | null }>, readonly buffs: ReadonlyArray<{ readonly __typename?: 'Ability', readonly name?: string | null, readonly description?: string | null }> } | null };
@@ -3715,7 +4467,7 @@ export type GetPocketItemsQueryVariables = Exact<{
 }>;
 
 
-export type GetPocketItemsQuery = { readonly __typename?: 'Query', readonly items?: { readonly __typename?: 'ItemsConnection', readonly totalCount: number, readonly pageInfo: { readonly __typename?: 'PageInfo', readonly hasNextPage: boolean, readonly hasPreviousPage: boolean, readonly startCursor?: string | null, readonly endCursor?: string | null }, readonly edges?: ReadonlyArray<{ readonly __typename?: 'ItemsEdge', readonly cursor: string, readonly node: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null } }> | null, readonly nodes?: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null }> | null } | null };
+export type GetPocketItemsQuery = { readonly __typename?: 'Query', readonly items?: { readonly __typename?: 'ItemsConnection', readonly totalCount: number, readonly pageInfo: { readonly __typename?: 'PageInfo', readonly hasNextPage: boolean, readonly hasPreviousPage: boolean, readonly startCursor?: string | null, readonly endCursor?: string | null }, readonly edges?: ReadonlyArray<{ readonly __typename?: 'ItemsEdge', readonly cursor: string, readonly node: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null } }> | null, readonly nodes?: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null }> | null } | null };
 
 export type GetTalismansQueryVariables = Exact<{
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -3727,11 +4479,11 @@ export type GetTalismansQueryVariables = Exact<{
 }>;
 
 
-export type GetTalismansQuery = { readonly __typename?: 'Query', readonly items?: { readonly __typename?: 'ItemsConnection', readonly totalCount: number, readonly pageInfo: { readonly __typename?: 'PageInfo', readonly hasNextPage: boolean, readonly hasPreviousPage: boolean, readonly startCursor?: string | null, readonly endCursor?: string | null }, readonly edges?: ReadonlyArray<{ readonly __typename?: 'ItemsEdge', readonly cursor: string, readonly node: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null } }> | null, readonly nodes?: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null }> | null } | null };
+export type GetTalismansQuery = { readonly __typename?: 'Query', readonly items?: { readonly __typename?: 'ItemsConnection', readonly totalCount: number, readonly pageInfo: { readonly __typename?: 'PageInfo', readonly hasNextPage: boolean, readonly hasPreviousPage: boolean, readonly startCursor?: string | null, readonly endCursor?: string | null }, readonly edges?: ReadonlyArray<{ readonly __typename?: 'ItemsEdge', readonly cursor: string, readonly node: { readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null } }> | null, readonly nodes?: ReadonlyArray<{ readonly __typename?: 'Item', readonly id: string, readonly name: string, readonly type: ItemType, readonly slot: EquipSlot, readonly rarity: ItemRarity, readonly armor: any, readonly dps: any, readonly speed: any, readonly levelRequirement: any, readonly renownRankRequirement: any, readonly itemLevel: any, readonly uniqueEquipped: boolean, readonly twoHanded: boolean, readonly careerRestriction: ReadonlyArray<Career>, readonly raceRestriction: ReadonlyArray<Race>, readonly iconUrl: any, readonly talismanSlots: any, readonly stats: ReadonlyArray<{ readonly __typename?: 'ItemStat', readonly stat: Stat, readonly value: any, readonly percentage: boolean }>, readonly itemSet?: { readonly __typename?: 'ItemSet', readonly id: string, readonly name: string } | null }> | null } | null };
 
 
-export const GetCharacterDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetCharacter"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"character"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"level"}},{"kind":"Field","name":{"kind":"Name","value":"renownRank"}},{"kind":"Field","name":{"kind":"Name","value":"career"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"equipSlot"}},{"kind":"Field","name":{"kind":"Name","value":"item"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"abilities"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"buffs"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"talismans"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetCharacterQuery, GetCharacterQueryVariables>;
+export const GetCharacterDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetCharacter"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"character"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"level"}},{"kind":"Field","name":{"kind":"Name","value":"renownRank"}},{"kind":"Field","name":{"kind":"Name","value":"career"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"equipSlot"}},{"kind":"Field","name":{"kind":"Name","value":"item"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"abilities"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"Field","name":{"kind":"Name","value":"buffs"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"talismans"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetCharacterQuery, GetCharacterQueryVariables>;
 export const GetCharactersDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetCharacters"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"characters"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"name"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"eq"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"10"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"career"}},{"kind":"Field","name":{"kind":"Name","value":"level"}},{"kind":"Field","name":{"kind":"Name","value":"renownRank"}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetCharactersQuery, GetCharactersQueryVariables>;
-export const GetItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"item"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"abilities"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}},{"kind":"Field","name":{"kind":"Name","value":"buffs"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]} as unknown as DocumentNode<GetItemQuery, GetItemQueryVariables>;
-export const GetPocketItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPocketItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"last"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Stat"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"usableByCareer"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Career"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"where"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ItemFilterInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"Variable","name":{"kind":"Name","value":"where"}}},{"kind":"Argument","name":{"kind":"Name","value":"hasStats"},"value":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}}},{"kind":"Argument","name":{"kind":"Name","value":"usableByCareer"},"value":{"kind":"Variable","name":{"kind":"Name","value":"usableByCareer"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}},{"kind":"Argument","name":{"kind":"Name","value":"last"},"value":{"kind":"Variable","name":{"kind":"Name","value":"last"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rarity"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"itemLevel"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"dps"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"name"},"value":{"kind":"EnumValue","value":"ASC"}}]}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}},{"kind":"Field","name":{"kind":"Name","value":"startCursor"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cursor"}},{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}}]} as unknown as DocumentNode<GetPocketItemsQuery, GetPocketItemsQueryVariables>;
-export const GetTalismansDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTalismans"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"last"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Stat"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"where"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ItemFilterInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"Variable","name":{"kind":"Name","value":"where"}}},{"kind":"Argument","name":{"kind":"Name","value":"hasStats"},"value":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}},{"kind":"Argument","name":{"kind":"Name","value":"last"},"value":{"kind":"Variable","name":{"kind":"Name","value":"last"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rarity"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"itemLevel"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"dps"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"name"},"value":{"kind":"EnumValue","value":"ASC"}}]}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}},{"kind":"Field","name":{"kind":"Name","value":"startCursor"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cursor"}},{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}}]} as unknown as DocumentNode<GetTalismansQuery, GetTalismansQueryVariables>;
+export const GetItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"item"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"bonuses"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"itemsRequired"}},{"kind":"Field","name":{"kind":"Name","value":"bonus"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"ItemStat"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Ability"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"abilities"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}},{"kind":"Field","name":{"kind":"Name","value":"buffs"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"description"}}]}}]}}]}}]} as unknown as DocumentNode<GetItemQuery, GetItemQueryVariables>;
+export const GetPocketItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetPocketItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"last"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Stat"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"usableByCareer"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Career"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"where"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ItemFilterInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"Variable","name":{"kind":"Name","value":"where"}}},{"kind":"Argument","name":{"kind":"Name","value":"hasStats"},"value":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}}},{"kind":"Argument","name":{"kind":"Name","value":"usableByCareer"},"value":{"kind":"Variable","name":{"kind":"Name","value":"usableByCareer"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}},{"kind":"Argument","name":{"kind":"Name","value":"last"},"value":{"kind":"Variable","name":{"kind":"Name","value":"last"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rarity"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"itemLevel"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"dps"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"name"},"value":{"kind":"EnumValue","value":"ASC"}}]}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}},{"kind":"Field","name":{"kind":"Name","value":"startCursor"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cursor"}},{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}}]} as unknown as DocumentNode<GetPocketItemsQuery, GetPocketItemsQueryVariables>;
+export const GetTalismansDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTalismans"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"last"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}},"type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Stat"}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"where"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ItemFilterInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"items"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"Variable","name":{"kind":"Name","value":"where"}}},{"kind":"Argument","name":{"kind":"Name","value":"hasStats"},"value":{"kind":"Variable","name":{"kind":"Name","value":"hasStats"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}},{"kind":"Argument","name":{"kind":"Name","value":"last"},"value":{"kind":"Variable","name":{"kind":"Name","value":"last"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"order"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rarity"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"itemLevel"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"dps"},"value":{"kind":"EnumValue","value":"DESC"}}]},{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"name"},"value":{"kind":"EnumValue","value":"ASC"}}]}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}},{"kind":"Field","name":{"kind":"Name","value":"startCursor"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cursor"}},{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"slot"}},{"kind":"Field","name":{"kind":"Name","value":"rarity"}},{"kind":"Field","name":{"kind":"Name","value":"armor"}},{"kind":"Field","name":{"kind":"Name","value":"dps"}},{"kind":"Field","name":{"kind":"Name","value":"speed"}},{"kind":"Field","name":{"kind":"Name","value":"levelRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"renownRankRequirement"}},{"kind":"Field","name":{"kind":"Name","value":"itemLevel"}},{"kind":"Field","name":{"kind":"Name","value":"uniqueEquipped"}},{"kind":"Field","name":{"kind":"Name","value":"twoHanded"}},{"kind":"Field","name":{"kind":"Name","value":"stats"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"stat"}},{"kind":"Field","name":{"kind":"Name","value":"value"}},{"kind":"Field","name":{"kind":"Name","value":"percentage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"careerRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"raceRestriction"}},{"kind":"Field","name":{"kind":"Name","value":"iconUrl"}},{"kind":"Field","name":{"kind":"Name","value":"talismanSlots"}},{"kind":"Field","name":{"kind":"Name","value":"itemSet"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"totalCount"}}]}}]}}]} as unknown as DocumentNode<GetTalismansQuery, GetTalismansQueryVariables>;
