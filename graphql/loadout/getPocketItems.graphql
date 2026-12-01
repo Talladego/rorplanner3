@@ -18,14 +18,14 @@ query GetPocketItems($first: Int, $after: String, $last: Int, $before: String, $
     edges {
       cursor
       node {
-        id name type slot rarity armor dps speed levelRequirement renownRankRequirement itemLevel uniqueEquipped
+        id name type slot rarity armor dps speed levelRequirement renownRankRequirement itemLevel uniqueEquipped twoHanded
         stats { stat value percentage }
         careerRestriction raceRestriction iconUrl talismanSlots
         itemSet { id name }
       }
     }
     nodes {
-      id name type slot rarity armor dps speed levelRequirement renownRankRequirement itemLevel uniqueEquipped
+      id name type slot rarity armor dps speed levelRequirement renownRankRequirement itemLevel uniqueEquipped twoHanded
       stats { stat value percentage }
       careerRestriction raceRestriction iconUrl talismanSlots
       itemSet { id name }

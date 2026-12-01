@@ -2,7 +2,7 @@
 
 import { loadoutStoreAdapter } from '../../store/loadout/loadoutStoreAdapter';
 // GraphQL operations imported from generated typed documents
-import { EquipSlot, Item, Career, Stat, LoadoutSide } from '../../types';
+import { EquipSlot, Item, Career, Stat, LoadoutSide, type Loadout } from '../../types';
 import { loadoutEventEmitter } from './loadoutEventEmitter';
 import { subscribeToEvents as subscribeToEventsHelper, subscribeToAllEvents as subscribeToAllEventsHelper } from './events';
 import { urlService } from './urlService';
@@ -17,6 +17,21 @@ import * as statsFacade from './statsFacade';
 import { getItemEligibility as getItemEligibilityShared, getTalismanEligibility as getTalismanEligibilityShared, validateItemForCurrentLoadout, validateItemForLoadout, canEquipUniqueItem as canEquipUniqueItemShared } from './equipmentValidation';
 import { getAllowedFilterStats } from './filters';
 import { getBlockInvalidItems } from '../ui/selectorPrefs';
+import { equipConflictsWithOtherHand, UNEQUIP_OFF_HAND_FIRST } from '../../utils/items';
+
+/**
+ * Interactive refusal for a two-handed main hand while an off-hand is slotted.
+ * A career, race, two-hander, or any other restriction wins. The off-hand sentence
+ * is used only when emptying the off-hand would make the weapon legal.
+ * Returns null when this write is not that conflict. Does not clear the off-hand.
+ */
+function refusalForOccupiedOffHand(loadout: Loadout | null, slot: EquipSlot, item: Item | null): string | null {
+  if (!loadout || !item || slot !== EquipSlot.MAIN_HAND) return null;
+  const off = loadout.items[EquipSlot.OFF_HAND]?.item;
+  if (!equipConflictsWithOtherHand(slot, item, null, off)) return null;
+  const others = getItemEligibilityShared(slot, item, loadout.id).reasons.filter((reason) => reason !== UNEQUIP_OFF_HAND_FIRST);
+  return others[0] ?? UNEQUIP_OFF_HAND_FIRST;
+}
 import * as selectors from './selectors';
 import {
   cloneLoadout as cloneLoadoutMutation,
@@ -209,6 +224,11 @@ export const loadoutService = {
   },
 
   async updateItem(slot: EquipSlot, item: Item | null) {
+    // Bulk loads resolve a two-hand/off-hand pair themselves and must not throw here.
+    if (!this._isCharacterLoading) {
+      const reason = refusalForOccupiedOffHand(loadoutStoreAdapter.getCurrentLoadout(), slot, item);
+      if (reason) throw new Error(reason);
+    }
     // When importing a character OR when the UI toggle allows invalid selections, bypass validations
     const shouldValidate = !this._isCharacterLoading && getBlockInvalidItems();
     if (shouldValidate && item) {
@@ -231,6 +251,11 @@ export const loadoutService = {
   },
 
   async updateItemForLoadout(loadoutId: string, slot: EquipSlot, item: Item | null) {
+    if (!this._isCharacterLoading) {
+      const target = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId) ?? null;
+      const reason = refusalForOccupiedOffHand(target, slot, item);
+      if (reason) throw new Error(reason);
+    }
     const shouldValidate = !this._isCharacterLoading && getBlockInvalidItems();
     if (shouldValidate && item) {
       validateItemForLoadout(loadoutId, slot, item);

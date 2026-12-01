@@ -3,7 +3,7 @@ import Tooltip from '../tooltip/Tooltip';
 import { CAREER_RACE_MAPPING, Career, EquipSlot, Item, Stat } from '../../types';
 import { loadoutService } from '../../services/loadout/loadoutService';
 import { formatItemTypeName, formatSlotName, formatStatName, formatStatValue, isPercentItemStat, normalizeStatDisplayValue, formatFixed } from '../../utils/formatters';
-import { isTwoHandedWeapon } from '../../utils/items';
+import { isTwoHandedWeapon, UNEQUIP_OFF_HAND_FIRST } from '../../utils/items';
 import { CANNOT_USE_2H_MELEE, getOffhandBlockReason } from '../../constants/careerWeaponRules';
 
 export interface ResultsListProps {
@@ -130,9 +130,36 @@ export function ResultsList({
             ? loadoutService.isTalismanAlreadySlottedInItemForLoadout(loadoutId, item.id, slot, talismanSlotIndex)
             : loadoutService.isTalismanAlreadySlottedInItem(item.id, slot, talismanSlotIndex)
         );
-  const isDisabled = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || isMainhand2HDisallowedByOffhand || !!offhandPolicyReason || !!cannotUse2HReason;
+        const isDisabled = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || isMainhand2HDisallowedByOffhand || !!offhandPolicyReason || !!cannotUse2HReason;
 
-        const blocked = blockInvalidItems && isDisabled;
+        // Career, race, two-hander, and every other hard restriction win. The off-hand
+        // sentence is only for a weapon that would equip once the off-hand is empty.
+        const hasOtherBlock = isAlreadyEquipped || isCareerRestricted || isRaceRestricted || isTalismanAlreadySlotted || isSlotIncompatible || isOffhandDisallowedByTwoHandedMain || !!offhandPolicyReason || !!cannotUse2HReason;
+        const offHandIsSoleBlocker = isMainhand2HDisallowedByOffhand && !hasOtherBlock;
+        // A two-handed row stays explained while an off-hand is slotted. Hard restrictions
+        // keep their own sentence; the off-hand sentence is only the sole blocker.
+        const blocked = isMainhand2HDisallowedByOffhand || (blockInvalidItems && isDisabled);
+        const blockReason = !blocked
+          ? ''
+          : isAlreadyEquipped
+            ? 'Already equipped (Unique)'
+            : isCareerRestricted
+              ? 'Not usable by this career'
+              : isRaceRestricted
+                ? 'Not usable by this race'
+                : isOffhandDisallowedByTwoHandedMain
+                  ? 'Two-handed main-hand equipped'
+                  : offhandPolicyReason
+                    ? offhandPolicyReason
+                    : cannotUse2HReason
+                      ? cannotUse2HReason
+                      : isSlotIncompatible
+                        ? 'Not compatible with this slot'
+                        : isTalismanAlreadySlotted
+                          ? 'Already slotted in this item'
+                          : offHandIsSoleBlocker
+                            ? UNEQUIP_OFF_HAND_FIRST
+                            : '';
         return (
           <Tooltip key={item.id} item={item as Item} isTalismanTooltip={isTalismanMode} loadoutId={effectiveLoadoutId || undefined}>
             <div
@@ -141,6 +168,7 @@ export function ResultsList({
                   ? 'cursor-not-allowed'
                   : 'cursor-pointer hover-bright hover:bg-[var(--panel-hover)] hover:ring-2 hover:ring-[color:var(--hover-list-ring)] hover:brightness-110'
               } transition`}
+              title={blockReason === UNEQUIP_OFF_HAND_FIRST ? blockReason : undefined}
               onClick={() => !blocked && onSelect(item as Item)}
             >
               <div className={`flex items-center space-x-2 w-full`}>
@@ -172,30 +200,12 @@ export function ResultsList({
                     <span className="min-w-0">
                       {isTalismanMode ? formatTalismanStats(item) : renderItemInfo(item, statsFilter)}
                     </span>
-                    {blocked && (
+                    {blocked && blockReason ? (
                       <span className="text-red-400 text-right flex-shrink-0">
                         <span className="mr-1">🛇</span>
-                        {isAlreadyEquipped
-                          ? 'Already equipped (Unique)'
-                          : isCareerRestricted
-                            ? 'Not usable by this career'
-                            : isRaceRestricted
-                              ? 'Not usable by this race'
-                              : isOffhandDisallowedByTwoHandedMain
-                                ? 'Two-handed main-hand equipped'
-                                : isMainhand2HDisallowedByOffhand
-                                ? 'Off-hand equipped'
-                                : offhandPolicyReason
-                                  ? offhandPolicyReason
-                                  : cannotUse2HReason
-                                    ? cannotUse2HReason
-                                  : isSlotIncompatible
-                                ? 'Not compatible with this slot'
-                                : isTalismanAlreadySlotted
-                                  ? 'Already slotted in this item'
-                                  : ''}
+                        {blockReason}
                       </span>
-                    )}
+                    ) : null}
                   </p>
                 </div>
               </div>
