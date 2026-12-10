@@ -98,6 +98,8 @@ export interface CostChunk {
   chapters?: readonly RawChapterNode[];
   questTotal?: number;
   chapterTotal?: number;
+  questFetched?: number;
+  chapterFetched?: number;
   /** soldByVendors.totalCount was higher than the rows returned on this page. */
   truncated?: boolean;
 }
@@ -511,14 +513,23 @@ export interface RewardTotals {
   quests?: number;
   /** rewardedFromChapters.totalCount. */
   chapters?: number;
+  /** Nodes actually returned for quests. Defaults to the quest array length. */
+  questsFetched?: number;
+  /** Nodes actually returned for chapters. Defaults to the chapter array length. */
+  chaptersFetched?: number;
 }
 
-function moreThanShown(visible: number, total: number | undefined): number {
-  const reported = total != null && total > visible ? total : visible;
-  return Math.max(0, reported - 1);
+/**
+ * "+N more" counts the filtered list when this page is the whole result.
+ * A cut-off page adds the unfetched tail: (filtered beyond the one shown) + (totalCount - fetched).
+ */
+function moreThanShown(filtered: number, fetched: number, total: number | undefined): number {
+  const beyondShown = Math.max(0, filtered - 1);
+  if (total == null || fetched >= total) return beyondShown;
+  return beyondShown + (total - fetched);
 }
 
-/** One muted line per kind of source. "+N more" uses the API total, not just the fetched page. */
+/** One muted line per kind of source. */
 export function rewardLines(
   quests: readonly QuestSource[],
   chapters: readonly ChapterSource[],
@@ -535,7 +546,7 @@ export function rewardLines(
       name: first.name,
       zone: zoneForQuest(first, realm),
       choice: first.choice,
-      more: moreThanShown(visibleQuests.length, totals?.quests),
+      more: moreThanShown(visibleQuests.length, totals?.questsFetched ?? quests.length, totals?.quests),
     });
   }
   const visibleChapters = selectChapterSources(chapters, realm);
@@ -545,7 +556,7 @@ export function rewardLines(
       name: visibleChapters[0].name,
       zone: null,
       choice: false,
-      more: moreThanShown(visibleChapters.length, totals?.chapters),
+      more: moreThanShown(visibleChapters.length, totals?.chaptersFetched ?? chapters.length, totals?.chapters),
     });
   }
   return lines;
@@ -780,6 +791,8 @@ async function fetchCostChunkFromApi(ids: readonly string[]): Promise<readonly C
       chapters: chapterNodes,
       questTotal: row.rewardedFromQuests?.totalCount ?? questNodes.length,
       chapterTotal: row.rewardedFromChapters?.totalCount ?? chapterNodes.length,
+      questFetched: questNodes.length,
+      chapterFetched: chapterNodes.length,
       truncated: vendorCut || questCut || chapterCut,
     });
   }
@@ -865,6 +878,8 @@ async function flushQueue(): Promise<void> {
           chapters: readChapterSources(row.chapters),
           questTotal: row.questTotal,
           chapterTotal: row.chapterTotal,
+          questFetched: row.questFetched,
+          chapterFetched: row.chapterFetched,
           ...(row.truncated ? { truncated: true } : {}),
         };
         retryNotBefore.delete(id);

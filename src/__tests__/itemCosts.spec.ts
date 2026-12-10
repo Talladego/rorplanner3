@@ -469,11 +469,33 @@ describe('quest and influence sources', () => {
     expect(rewardLines(onlyDestruction, [], 'ORDER', Career.IRON_BREAKER)).toEqual([]);
   });
 
-  it('counts quests past the fetched page with totalCount', () => {
-    const [line] = rewardLines(quests.filter((quest) => quest.name === 'Every Last Scrap'), [], 'ORDER', Career.IRON_BREAKER, { quests: 6 });
-    expect(line.more).toBe(5);
-    const [chapter] = rewardLines([], chapters.filter((entry) => entry.name.includes('(Order)')), 'ORDER', null, { chapters: 7 });
-    expect(chapter.more).toBe(6);
+  it('does not count a filtered other-realm quest or chapter when the page is complete', () => {
+    const pair = quests.filter((quest) => quest.name === 'Every Last Scrap' || quest.name === 'Lifting Spirits');
+    const lines = rewardLines(pair, chapters, 'ORDER', Career.IRON_BREAKER, {
+      quests: pair.length,
+      chapters: chapters.length,
+      questsFetched: pair.length,
+      chaptersFetched: chapters.length,
+    });
+    expect(lines[0].name).toBe('Every Last Scrap');
+    expect(lines[0].more).toBe(0);
+    expect(lines[1].name).toContain('(Order)');
+    expect(lines[1].more).toBe(0);
+  });
+
+  it('adds only the unfetched tail when the page was cut', () => {
+    const page = quests;
+    const [quest, chapter] = rewardLines(page, chapters, 'ORDER', Career.CHOPPA, {
+      quests: 6,
+      chapters: 5,
+      questsFetched: page.length,
+      chaptersFetched: chapters.length,
+    });
+    // Two Order quests survive, one is shown, and 6 - 3 were not fetched.
+    expect(quest.name).toBe('Every Last Scrap');
+    expect(quest.more).toBe(1 + (6 - page.length));
+    // One Order chapter is shown, and 5 - 2 were not fetched.
+    expect(chapter.more).toBe(0 + (5 - chapters.length));
   });
 
   it('returns no lines when the item has no quest or chapter', () => {

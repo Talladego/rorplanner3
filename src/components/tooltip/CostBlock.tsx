@@ -91,6 +91,8 @@ export default function CostBlock({ itemId, isTalisman = false, realm = null, ca
   const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, career, {
     quests: record.questTotal,
     chapters: record.chapterTotal,
+    questsFetched: record.questFetched,
+    chaptersFetched: record.chapterFetched,
   });
   if (options.length === 0 && sources.length === 0) {
     if (isTalisman) return null;
