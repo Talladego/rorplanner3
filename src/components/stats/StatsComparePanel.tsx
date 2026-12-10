@@ -5,6 +5,7 @@ import type { StatsSummary } from '../../types';
 import { urlService } from '../../services/loadout/urlService';
 import { setIncludeBaseStats as setBaseShared, setIncludeDerivedStats as setDerivedShared, setIncludeRenownStats as setRenownShared } from '../../services/ui/statsToggles';
 import StatRow from './StatRow';
+import VendorCostCompare from './VendorCostCompare';
 import { buildEmptySummary, computeTotalStatsForSide, rowDefs, buildContributionsForKeyForSide, computeCompareDisplayValue } from '../../utils/statsCompareHelpers';
 import { computeAllDamageHealingBonuses } from '../../utils/damageHealingBonuses';
 import { useLoadoutStore } from '../../hooks/useLoadoutStore';
@@ -507,12 +508,18 @@ export default function StatsComparePanel() {
               </div>
             </div>
           )}
+          <VendorCostCompare aId={aId} bId={bId} />
         </div>
       )}
 
       {/* Empty message when careers exist but there are no visible stats */}
       {!showAnyStats && (
-        <div className="stats-empty-message">Select a career or load a character to see stats</div>
+        <VendorCostCompare
+          aId={aId}
+          bId={bId}
+          framed
+          emptyFallback={<div className="stats-empty-message">Select a career or load a character to see stats</div>}
+        />
       )}
 
       {shareOpen && (

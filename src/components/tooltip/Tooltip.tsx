@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Item, Loadout, EquipSlot } from '../../types';
+import { Item, ItemType, Loadout, EquipSlot } from '../../types';
 import { formatItemTypeName, formatSlotName } from '../../utils/formatters';
 import { loadoutService } from '../../services/loadout/loadoutService';
 import { useScale } from '../layout/ScaleContext';
@@ -17,6 +17,8 @@ import StatLines from './StatLines';
 import AbilitiesBuffsBlock from './AbilitiesBuffsBlock';
 import TalismanSlotsBlock from './TalismanSlotsBlock';
 import SetBonusesBlock from './SetBonusesBlock';
+import CostBlock from './CostBlock';
+import { realmForCareer } from '../../constants/costRules';
 // Eligibility rules handled by loadoutService now; remove local career/weapon rule imports
 
 interface TooltipProps {
@@ -558,6 +560,12 @@ export default function Tooltip({ children, item, className = '', isTalismanTool
                   </ul>
                 </div>
               )}
+              <CostBlock
+                itemId={renderItemForTooltip.id}
+                isTalisman={isTalismanTooltip || renderItemForTooltip.type === ItemType.ENHANCEMENT}
+                realm={realmForCareer(getEffectiveLoadout()?.career)}
+                career={getEffectiveLoadout()?.career ?? null}
+              />
             </>
           )}
         </div>,
@@ -583,6 +591,12 @@ export default function Tooltip({ children, item, className = '', isTalismanTool
               </ul>
             </div>
           )}
+          <CostBlock
+            itemId={renderOtherItemForTooltip.id}
+            isTalisman={isTalismanTooltip || renderOtherItemForTooltip.type === ItemType.ENHANCEMENT}
+            realm={realmForCareer((side ? loadoutService.getLoadoutForSide(side === 'A' ? 'B' : 'A') : null)?.career)}
+            career={(side ? loadoutService.getLoadoutForSide(side === 'A' ? 'B' : 'A') : null)?.career ?? null}
+          />
         </div>,
         document.body
       )}
