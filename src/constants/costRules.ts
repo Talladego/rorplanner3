@@ -19,6 +19,9 @@ export const TEST_VENDOR_NAME = /\b(?:test|dev)\b/i;
 /** Ids per GetItemCosts request. 15 keeps the query under the 10,000 field-cost cap. */
 export const COST_CHUNK_SIZE = 15;
 
+/** How long a failed price stays on screen before the next ensureCosts may try again. */
+export const COST_ERROR_RETRY_MS = 1500;
+
 /** soldByVendors page size. Matches the field-cost estimate used to pick the chunk size. */
 export const VENDOR_PAGE_SIZE = 6;
 

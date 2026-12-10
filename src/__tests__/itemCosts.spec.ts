@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   aggregateLoadoutCost,
   compareCostOptions,
@@ -10,11 +10,12 @@ import {
   resetItemCostsForTests,
   setItemCostFetcher,
   vendorLine,
+  vendorPageTruncated,
   type CostOption,
   type RawVendorNode,
 } from '../services/loadout/itemCosts';
 import { formatMoneyLabel, moneyCoins, splitMoney } from '../utils/money';
-import { realmForCareer } from '../constants/costRules';
+import { COST_ERROR_RETRY_MS, realmForCareer } from '../constants/costRules';
 import { Career } from '../types';
 import { useItemCostStore } from '../store/itemCost/itemCostStore';
 
@@ -178,6 +179,33 @@ describe('vendor cost normalization', () => {
       zone: 'Karaz-a-Karak Middle Deeps',
       more: 1,
     });
+  });
+
+  it('drops an other-realm-only price when this realm or a neutral vendor sells another way', () => {
+    const raw: RawVendorNode[] = [
+      {
+        price: 0,
+        requiredItems: [currency('1', 'Token', 1)],
+        soldBy: [seller('Destruction Only', 'DESTRUCTION', 'The Inevitable City')],
+      },
+      {
+        price: 400_000,
+        requiredItems: [currency('2', 'Soul', 1)],
+        soldBy: [
+          seller('Neutral Librarian', 'NEUTRAL', 'Altdorf'),
+          seller('Order Merchant', 'ORDER', 'Karaz-a-Karak'),
+          seller('Dest Merchant', 'DESTRUCTION', 'The Inevitable City'),
+        ],
+      },
+    ];
+    const normalized = normalizeVendorNodes(raw);
+    expect(normalized[0].money).toBe(0);
+    const forOrder = optionsForRealm(normalized, 'ORDER');
+    expect(forOrder.map((option) => option.money)).toEqual([400_000]);
+    expect(forOrder[0].vendors.map((vendor) => vendor.name)).toEqual(['Neutral Librarian', 'Order Merchant']);
+    const forDestruction = optionsForRealm(normalized, 'DESTRUCTION');
+    expect(forDestruction.map((option) => option.money)).toEqual([0, 400_000]);
+    expect(forDestruction[1].vendors.map((vendor) => vendor.name)).toEqual(['Dest Merchant', 'Neutral Librarian']);
   });
 
   it('keeps the other realm when nobody on this realm sells the item', () => {
@@ -389,12 +417,27 @@ describe('item cost requests', () => {
     expect(calls.flat().sort()).toEqual([...ids].sort());
   });
 
-  it('caches a failed chunk as an error and does not count it as unsold', async () => {
-    setItemCostFetcher(async () => {
-      throw new Error('vendor query failed');
+  it('publishes a failed price without caching it, then retries after the backoff', async () => {
+    const now = 1_700_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    let calls = 0;
+    setItemCostFetcher(async (ids) => {
+      calls += 1;
+      if (calls === 1) throw new Error('vendor query failed');
+      return ids.map((id) => ({ id, nodes: [] }));
     });
-    await ensureCosts(['missing']);
-    expect(useItemCostStore.getState().byId.missing).toEqual({ status: 'error', options: [] });
+    try {
+      await ensureCosts(['missing']);
+      expect(useItemCostStore.getState().byId.missing).toEqual({ status: 'error', options: [] });
+      await ensureCosts(['missing']);
+      expect(calls).toBe(1);
+      clock.mockReturnValue(now + COST_ERROR_RETRY_MS);
+      await ensureCosts(['missing']);
+      expect(calls).toBe(2);
+      expect(useItemCostStore.getState().byId.missing.status).toBe('ready');
+    } finally {
+      clock.mockRestore();
+    }
     const total = aggregateLoadoutCost([{
       slotLabel: 'Helm',
       itemId: 'missing',
@@ -405,5 +448,20 @@ describe('item cost requests', () => {
     expect(total.pricedCount).toBe(0);
     expect(total.unpriced).toHaveLength(0);
     expect(total.unavailable.map((entry) => entry.itemName)).toEqual(['Missing']);
+  });
+
+  it('flags a vendor page that stopped before totalCount', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(vendorPageTruncated('434096', 8, 6)).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 soldByVendors listed 8 rows; kept 6.');
+      expect(vendorPageTruncated('434096', 6, 6)).toBe(false);
+      expect(vendorPageTruncated('434096', null, 1)).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+    setItemCostFetcher(async () => [{ id: '434096', nodes: [], truncated: true }]);
+    await ensureCosts(['434096']);
+    expect(useItemCostStore.getState().byId['434096'].truncated).toBe(true);
   });
 });

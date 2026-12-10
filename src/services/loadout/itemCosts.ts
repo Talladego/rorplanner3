@@ -2,6 +2,7 @@ import client from '../../lib/apollo-client';
 import { GetItemCostsDocument, type GetItemCostsQuery } from '../../generated/graphql';
 import {
   COST_CHUNK_SIZE,
+  COST_ERROR_RETRY_MS,
   HIDDEN_CURRENCY_IDS,
   TEST_VENDOR_NAME,
   WAR_CREST_NAME,
@@ -54,6 +55,8 @@ export interface CostOption {
 export interface CostChunk {
   id: string;
   nodes: readonly RawVendorNode[];
+  /** soldByVendors.totalCount was higher than the rows returned on this page. */
+  truncated?: boolean;
 }
 
 export type CostFetcher = (ids: readonly string[]) => Promise<readonly CostChunk[]>;
@@ -298,17 +301,46 @@ export function normalizeVendorNodes(nodes: readonly RawVendorNode[] | null | un
   return options;
 }
 
+/** Neutral merchants sell to both realms. */
+function vendorServesRealm(vendor: CostVendor, realm: CostRealm): boolean {
+  return vendor.realm === realm || vendor.realm === 'NEUTRAL';
+}
+
 /**
- * Keep vendors from the loadout's realm when that still leaves someone to
- * name. An option only the other realm sells keeps those vendors.
+ * Keep vendors this realm can use, including neutral ones. When at least one
+ * option has such a vendor, drop options that only the other realm sells so
+ * they cannot become the price counted in the total. If nothing on this realm
+ * sells the item, the other realm's options stay.
  */
 export function optionsForRealm(options: readonly CostOption[], realm: CostRealm | null): CostOption[] {
-  if (!realm) return options.map((option) => ({ ...option, components: [...option.components], vendors: [...option.vendors] }));
-  return options.map((option) => {
-    const keep = option.vendors.filter((vendor) => vendor.realm === realm);
-    const vendors = keep.length > 0 ? keep : [...option.vendors];
-    return { ...option, components: [...option.components], vendors };
+  const copy = (option: CostOption, vendors: CostVendor[]): CostOption => ({
+    ...option,
+    components: [...option.components],
+    vendors,
   });
+  if (!realm) return options.map((option) => copy(option, [...option.vendors]));
+  const trimmed = options.map((option) => {
+    const matching = option.vendors.filter((vendor) => vendorServesRealm(vendor, realm));
+    return {
+      option: copy(option, matching.length > 0 ? matching : [...option.vendors]),
+      servesRealm: matching.length > 0,
+    };
+  });
+  const anyServesRealm = trimmed.some((entry) => entry.servesRealm);
+  const kept = anyServesRealm ? trimmed.filter((entry) => entry.servesRealm) : trimmed;
+  return kept.map((entry) => entry.option);
+}
+
+/**
+ * True when the API reported more vendor rows than this page returned.
+ * Logs once so a truncated price is not silent.
+ */
+export function vendorPageTruncated(itemId: string, totalCount: number | null | undefined, returned: number): boolean {
+  const truncated = typeof totalCount === 'number' && totalCount > returned;
+  if (truncated) {
+    console.warn(`Item ${itemId} soldByVendors listed ${totalCount} rows; kept ${returned}.`);
+  }
+  return truncated;
 }
 
 export interface VendorLine {
@@ -500,6 +532,8 @@ export function costCompareClass(value: number, other: number, side: 'A' | 'B'):
 const cache = new Map<string, ItemCostRecord>();
 const queued = new Set<string>();
 const inflight = new Set<string>();
+/** Failed ids are not cached. This is the earliest time ensureCosts may ask again. */
+const retryNotBefore = new Map<string, number>();
 const waiters: Array<{ ids: string[]; resolve: () => void }> = [];
 let flushScheduled = false;
 
@@ -520,7 +554,8 @@ async function fetchCostChunkFromApi(ids: readonly string[]): Promise<readonly C
   for (const row of rows) {
     if (!row?.id) continue;
     const nodes = (row.soldByVendors?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
-    chunks.push({ id: String(row.id), nodes });
+    const truncated = vendorPageTruncated(String(row.id), row.soldByVendors?.totalCount, nodes.length);
+    chunks.push({ id: String(row.id), nodes, truncated });
   }
   return chunks;
 }
@@ -535,6 +570,7 @@ export function resetItemCostsForTests(): void {
   cache.clear();
   queued.clear();
   inflight.clear();
+  retryNotBefore.clear();
   waiters.splice(0, waiters.length);
   flushScheduled = false;
   fetcherOverride = null;
@@ -555,14 +591,19 @@ function publish(records: Record<string, ItemCostRecord>): void {
   useItemCostStore.getState().upsert(records);
 }
 
-function settleWaiters(): void {
+function settleWaiters(finished: ReadonlySet<string> = new Set()): void {
   for (let i = waiters.length - 1; i >= 0; i -= 1) {
     const waiter = waiters[i];
-    if (waiter.ids.every((id) => cache.has(id))) {
+    if (waiter.ids.every((id) => cache.has(id) || finished.has(id))) {
       waiters.splice(i, 1);
       waiter.resolve();
     }
   }
+}
+
+function isCoolingDown(id: string): boolean {
+  const notBefore = retryNotBefore.get(id);
+  return notBefore != null && Date.now() < notBefore;
 }
 
 function chunkIds(ids: readonly string[]): string[][] {
@@ -581,6 +622,7 @@ async function flushQueue(): Promise<void> {
     return;
   }
   for (const id of ids) inflight.add(id);
+  const finished = new Set<string>();
   await Promise.all(chunkIds(ids).map(async (chunk) => {
     const updates: Record<string, ItemCostRecord> = {};
     try {
@@ -590,28 +632,38 @@ async function flushQueue(): Promise<void> {
         const id = String(row.id);
         if (!chunk.includes(id) || found.has(id)) continue;
         found.add(id);
-        const record: ItemCostRecord = { status: 'ready', options: normalizeVendorNodes(row.nodes) };
+        const record: ItemCostRecord = {
+          status: 'ready',
+          options: normalizeVendorNodes(row.nodes),
+          ...(row.truncated ? { truncated: true } : {}),
+        };
+        retryNotBefore.delete(id);
         cache.set(id, record);
         updates[id] = record;
+        finished.add(id);
       }
       for (const id of chunk) {
         if (found.has(id)) continue;
         const record: ItemCostRecord = { status: 'ready', options: [] };
+        retryNotBefore.delete(id);
         cache.set(id, record);
         updates[id] = record;
+        finished.add(id);
       }
     } catch {
+      const notBefore = Date.now() + COST_ERROR_RETRY_MS;
       for (const id of chunk) {
-        const record: ItemCostRecord = { status: 'error', options: [] };
-        cache.set(id, record);
-        updates[id] = record;
+        // Leave the id out of the cache so the next ensureCosts can try again.
+        retryNotBefore.set(id, notBefore);
+        updates[id] = { status: 'error', options: [] };
+        finished.add(id);
       }
     } finally {
       for (const id of chunk) inflight.delete(id);
       publish(updates);
     }
   }));
-  settleWaiters();
+  settleWaiters(finished);
   if (queued.size > 0 && !flushScheduled) {
     flushScheduled = true;
     queueMicrotask(() => {
@@ -622,7 +674,8 @@ async function flushQueue(): Promise<void> {
 }
 
 /**
- * Load vendor prices for these item ids. Cached ids are not requested again.
+ * Load vendor prices for these item ids. Successful results are cached.
+ * A failed id is shown as an error and asked again after a short backoff.
  * Calls in the same turn share one flush, and each flush runs chunks of 15 in parallel.
  */
 export function ensureCosts(ids: readonly string[]): Promise<void> {
@@ -631,9 +684,10 @@ export function ensureCosts(ids: readonly string[]): Promise<void> {
   if (isVitest() && !fetcherOverride) return Promise.resolve();
   const unique = [...new Set(ids.map((id) => String(id)).filter((id) => id.length > 0))];
   for (const id of unique) {
-    if (!cache.has(id) && !inflight.has(id)) queued.add(id);
+    if (cache.has(id) || inflight.has(id) || isCoolingDown(id)) continue;
+    queued.add(id);
   }
-  const pending = unique.filter((id) => !cache.has(id));
+  const pending = unique.filter((id) => !cache.has(id) && !isCoolingDown(id));
   if (pending.length === 0) return Promise.resolve();
   return new Promise((resolve) => {
     waiters.push({ ids: pending, resolve });
