@@ -346,6 +346,27 @@ describe('packed share links', () => {
     expect(legacyParams['a.c']).toBe('7');
   });
 
+  it('decodes a share URL issued before vendor costs existed', () => {
+    // Frozen output of the packed encoder. Cost data must not change this format.
+    const issued = 'p=.Y2Rk1AhgZ2IAAY4FfoxPN5qD2QyP9ksByU1gEjsAAA&s=1';
+    const decoded = withParams(issued, () => urlService.decodeCompareShare());
+    expect(decoded?.b).toBeNull();
+    expect(decoded?.activeSide).toBe('A');
+    expect(decoded?.a?.career).toBe(Career.IRON_BREAKER);
+    expect(decoded?.a?.level).toBe(40);
+    expect(decoded?.a?.renownRank).toBe(80);
+    expect(decoded?.a?.renownAbilities.might).toBe(2);
+    expect(decoded?.a?.renownAbilities.focusedPower).toBe(1);
+    expect(decoded?.a?.renownAbilities.bladeMaster).toBe(0);
+    expect(decoded?.a?.items.MAIN_HAND?.item?.id).toBe('10014');
+    expect(decoded?.a?.items.MAIN_HAND?.talismans.map((talisman) => talisman?.id)).toEqual(['907491']);
+    expect(decoded?.a?.items.BOOTS?.item?.id).toBe('434096');
+    expect(decoded?.a?.items.BODY?.item?.id).toBe('434144');
+    expect(decoded?.a?.items.HELM).toBeUndefined();
+    expect(new URLSearchParams(issued).get('s')).toBe('1');
+    expect(issued.includes('a.')).toBe(false);
+  });
+
   it('prefers a valid p= over leftover legacy params, and ignores a corrupt p= in favor of legacy', () => {
     const a = makeLoadout({ career: Career.SLAYER });
     const packed = shareQuery(a, null);
