@@ -1,0 +1,648 @@
+import client from '../../lib/apollo-client';
+import { GetItemCostsDocument, type GetItemCostsQuery } from '../../generated/graphql';
+import {
+  COST_CHUNK_SIZE,
+  HIDDEN_CURRENCY_IDS,
+  TEST_VENDOR_NAME,
+  WAR_CREST_NAME,
+  type CostRealm,
+} from '../../constants/costRules';
+import { EquipSlot, type Loadout } from '../../types';
+import { useItemCostStore, type ItemCostRecord } from '../../store/itemCost/itemCostStore';
+
+export interface RawVendorNode {
+  readonly price?: number | null;
+  readonly requiredItems?: ReadonlyArray<{
+    readonly count?: number | null;
+    readonly item?: {
+      readonly id?: string | null;
+      readonly name?: string | null;
+      readonly type?: string | null;
+      readonly iconUrl?: string | null;
+    } | null;
+  } | null> | null;
+  readonly soldBy?: ReadonlyArray<{
+    readonly name?: string | null;
+    readonly realm?: string | null;
+    readonly spawns?: ReadonlyArray<{
+      readonly zone?: { readonly name?: string | null } | null;
+    } | null> | null;
+  } | null> | null;
+}
+
+export interface CostComponent {
+  id: string;
+  name: string;
+  type: string;
+  iconUrl: string;
+  count: number;
+}
+
+export interface CostVendor {
+  name: string;
+  realm: string | null;
+  zones: string[];
+}
+
+/** One distinct way to buy an item. Options are sorted with the preferred buy first. */
+export interface CostOption {
+  money: number;
+  components: CostComponent[];
+  vendors: CostVendor[];
+}
+
+export interface CostChunk {
+  id: string;
+  nodes: readonly RawVendorNode[];
+}
+
+export type CostFetcher = (ids: readonly string[]) => Promise<readonly CostChunk[]>;
+
+export interface CostEntry {
+  slotLabel: string;
+  itemId: string;
+  itemName: string;
+  /** null while this item's price has not come back yet. */
+  options: CostOption[] | null;
+  error: boolean;
+}
+
+export interface PricedStack {
+  id: string;
+  name: string;
+  iconUrl: string;
+  count: number;
+}
+
+export interface LoadoutCostRow {
+  slotLabel: string;
+  itemName: string;
+  option: CostOption | null;
+  alternativeCount: number;
+  pending: boolean;
+  error: boolean;
+}
+
+export interface LoadoutCostTotal {
+  currencies: PricedStack[];
+  materials: PricedStack[];
+  money: number;
+  unpriced: Array<{ slotLabel: string; itemName: string }>;
+  unavailable: Array<{ slotLabel: string; itemName: string }>;
+  alternatives: string[];
+  pricedCount: number;
+  totalCount: number;
+  pendingCount: number;
+  rows: LoadoutCostRow[];
+}
+
+export interface CompareCurrency {
+  id: string;
+  name: string;
+  iconUrl: string;
+  countA: number;
+  countB: number;
+}
+
+const SLOT_ORDER: readonly EquipSlot[] = [
+  EquipSlot.HELM,
+  EquipSlot.SHOULDER,
+  EquipSlot.BACK,
+  EquipSlot.BODY,
+  EquipSlot.GLOVES,
+  EquipSlot.BELT,
+  EquipSlot.BOOTS,
+  EquipSlot.MAIN_HAND,
+  EquipSlot.OFF_HAND,
+  EquipSlot.RANGED_WEAPON,
+  EquipSlot.EITHER_HAND,
+  EquipSlot.JEWELLERY1,
+  EquipSlot.JEWELLERY2,
+  EquipSlot.JEWELLERY3,
+  EquipSlot.JEWELLERY4,
+  EquipSlot.POCKET1,
+  EquipSlot.POCKET2,
+  EquipSlot.EVENT,
+  EquipSlot.STANDARD,
+  EquipSlot.TROPHY1,
+  EquipSlot.TROPHY2,
+  EquipSlot.TROPHY3,
+  EquipSlot.TROPHY4,
+  EquipSlot.TROPHY5,
+];
+
+const SLOT_LABEL: Partial<Record<EquipSlot, string>> = {
+  [EquipSlot.HELM]: 'Helm',
+  [EquipSlot.SHOULDER]: 'Shoulder',
+  [EquipSlot.BACK]: 'Back',
+  [EquipSlot.BODY]: 'Body',
+  [EquipSlot.GLOVES]: 'Gloves',
+  [EquipSlot.BELT]: 'Belt',
+  [EquipSlot.BOOTS]: 'Boots',
+  [EquipSlot.MAIN_HAND]: 'Main Hand',
+  [EquipSlot.OFF_HAND]: 'Off Hand',
+  [EquipSlot.RANGED_WEAPON]: 'Ranged Weapon',
+  [EquipSlot.EITHER_HAND]: 'Either Hand',
+  [EquipSlot.JEWELLERY1]: 'Jewellery 1',
+  [EquipSlot.JEWELLERY2]: 'Jewellery 2',
+  [EquipSlot.JEWELLERY3]: 'Jewellery 3',
+  [EquipSlot.JEWELLERY4]: 'Jewellery 4',
+  [EquipSlot.POCKET1]: 'Pocket 1',
+  [EquipSlot.POCKET2]: 'Pocket 2',
+  [EquipSlot.EVENT]: 'Event',
+  [EquipSlot.STANDARD]: 'Standard',
+  [EquipSlot.TROPHY1]: 'Trophy 1',
+  [EquipSlot.TROPHY2]: 'Trophy 2',
+  [EquipSlot.TROPHY3]: 'Trophy 3',
+  [EquipSlot.TROPHY4]: 'Trophy 4',
+  [EquipSlot.TROPHY5]: 'Trophy 5',
+};
+
+export function isTestVendorName(name: string): boolean {
+  return TEST_VENDOR_NAME.test(name);
+}
+
+export function costSlotLabel(slot: EquipSlot, talismanIndex?: number): string {
+  const base = SLOT_LABEL[slot] ?? slot;
+  if (talismanIndex == null) return base;
+  return talismanIndex === 0 ? `${base} talisman` : `${base} talisman ${talismanIndex + 1}`;
+}
+
+function componentSortKey(component: CostComponent): [number, number, number, string] {
+  return [
+    component.type === 'CURRENCY' ? 0 : 1,
+    component.name === WAR_CREST_NAME ? 0 : 1,
+    -component.count,
+    component.name,
+  ];
+}
+
+function compareComponentKeys(a: CostComponent, b: CostComponent): number {
+  const ak = componentSortKey(a);
+  const bk = componentSortKey(b);
+  for (let i = 0; i < ak.length; i += 1) {
+    if (ak[i] < bk[i]) return -1;
+    if (ak[i] > bk[i]) return 1;
+  }
+  return 0;
+}
+
+/**
+ * Currency-only beats any option that costs coin. Then fewer components,
+ * then a smaller total count. Ties keep the API's order (stable sort).
+ */
+export function compareCostOptions(a: CostOption, b: CostOption): number {
+  const aMoney = a.money > 0 ? 1 : 0;
+  const bMoney = b.money > 0 ? 1 : 0;
+  if (aMoney !== bMoney) return aMoney - bMoney;
+  if (a.components.length !== b.components.length) return a.components.length - b.components.length;
+  const aCount = a.components.reduce((sum, component) => sum + component.count, 0);
+  const bCount = b.components.reduce((sum, component) => sum + component.count, 0);
+  return aCount - bCount;
+}
+
+function vendorSort(a: CostVendor, b: CostVendor): number {
+  const aHasZone = a.zones.length > 0 ? 0 : 1;
+  const bHasZone = b.zones.length > 0 ? 0 : 1;
+  if (aHasZone !== bHasZone) return aHasZone - bHasZone;
+  return a.name.localeCompare(b.name);
+}
+
+function readComponents(node: RawVendorNode): CostComponent[] | null {
+  const components: CostComponent[] = [];
+  for (const required of node.requiredItems ?? []) {
+    const item = required?.item;
+    const id = item?.id ? String(item.id) : '';
+    if (!id) continue;
+    if (HIDDEN_CURRENCY_IDS.has(id)) return null;
+    components.push({
+      id,
+      name: item?.name?.trim() || 'Item',
+      type: item?.type || 'NONE',
+      iconUrl: item?.iconUrl || '',
+      count: Math.max(0, Math.trunc(required?.count ?? 0)),
+    });
+  }
+  components.sort(compareComponentKeys);
+  return components;
+}
+
+function readVendors(node: RawVendorNode): CostVendor[] {
+  const byName = new Map<string, CostVendor>();
+  for (const seller of node.soldBy ?? []) {
+    const name = seller?.name?.trim() ?? '';
+    if (!name || isTestVendorName(name)) continue;
+    const zones: string[] = [];
+    for (const spawn of seller?.spawns ?? []) {
+      const zone = spawn?.zone?.name?.trim();
+      if (zone && !zones.includes(zone)) zones.push(zone);
+    }
+    const existing = byName.get(name);
+    if (!existing) {
+      byName.set(name, { name, realm: seller?.realm ?? null, zones });
+      continue;
+    }
+    for (const zone of zones) {
+      if (!existing.zones.includes(zone)) existing.zones.push(zone);
+    }
+    if (!existing.realm && seller?.realm) existing.realm = seller.realm;
+  }
+  return [...byName.values()].sort(vendorSort);
+}
+
+function optionKey(money: number, components: readonly CostComponent[]): string {
+  const parts = [...components]
+    .map((component) => `${component.id}:${component.count}`)
+    .sort();
+  return `${money}|${parts.join(',')}`;
+}
+
+/**
+ * Drop orphan listings, test vendors, and Dev's Doubloon. Listings that share
+ * a price and the same required items collapse into one option.
+ * Realm filtering is applied later, so one cached value serves both realms.
+ */
+export function normalizeVendorNodes(nodes: readonly RawVendorNode[] | null | undefined): CostOption[] {
+  const grouped = new Map<string, CostOption>();
+  for (const node of nodes ?? []) {
+    if (!node) continue;
+    const components = readComponents(node);
+    if (!components) continue;
+    const vendors = readVendors(node);
+    if (vendors.length === 0) continue;
+    const money = Math.max(0, Math.trunc(node.price ?? 0));
+    const key = optionKey(money, components);
+    const existing = grouped.get(key);
+    if (!existing) {
+      grouped.set(key, { money, components, vendors });
+      continue;
+    }
+    const seen = new Set(existing.vendors.map((vendor) => vendor.name));
+    for (const vendor of vendors) {
+      if (seen.has(vendor.name)) {
+        const prior = existing.vendors.find((candidate) => candidate.name === vendor.name);
+        if (!prior) continue;
+        for (const zone of vendor.zones) {
+          if (!prior.zones.includes(zone)) prior.zones.push(zone);
+        }
+        continue;
+      }
+      seen.add(vendor.name);
+      existing.vendors.push(vendor);
+    }
+    existing.vendors.sort(vendorSort);
+  }
+  const options = [...grouped.values()];
+  for (const option of options) option.components.sort(compareComponentKeys);
+  options.sort(compareCostOptions);
+  return options;
+}
+
+/**
+ * Keep vendors from the loadout's realm when that still leaves someone to
+ * name. An option only the other realm sells keeps those vendors.
+ */
+export function optionsForRealm(options: readonly CostOption[], realm: CostRealm | null): CostOption[] {
+  if (!realm) return options.map((option) => ({ ...option, components: [...option.components], vendors: [...option.vendors] }));
+  return options.map((option) => {
+    const keep = option.vendors.filter((vendor) => vendor.realm === realm);
+    const vendors = keep.length > 0 ? keep : [...option.vendors];
+    return { ...option, components: [...option.components], vendors };
+  });
+}
+
+export interface VendorLine {
+  name: string;
+  zone: string | null;
+  more: number;
+}
+
+/** First vendor with a zone, then alphabetical. "+N more" counts other vendors. */
+export function vendorLine(option: CostOption): VendorLine | null {
+  if (option.vendors.length === 0) return null;
+  const first = option.vendors[0];
+  const zone = first.zones.slice(0, 2).join(', ');
+  return {
+    name: first.name,
+    zone: zone || null,
+    more: Math.max(0, option.vendors.length - 1),
+  };
+}
+
+export interface CollectedCostItem {
+  slotLabel: string;
+  itemId: string;
+  itemName: string;
+}
+
+export function collectLoadoutCostItems(loadout: Loadout | null | undefined): CollectedCostItem[] {
+  if (!loadout) return [];
+  const items: CollectedCostItem[] = [];
+  const talismans: CollectedCostItem[] = [];
+  for (const slot of SLOT_ORDER) {
+    const equipped = loadout.items?.[slot];
+    if (!equipped) continue;
+    if (equipped.item?.id) {
+      items.push({
+        slotLabel: costSlotLabel(slot),
+        itemId: String(equipped.item.id),
+        itemName: equipped.item.name || 'Item',
+      });
+    }
+    (equipped.talismans ?? []).forEach((talisman, index) => {
+      if (!talisman?.id) return;
+      talismans.push({
+        slotLabel: costSlotLabel(slot, index),
+        itemId: String(talisman.id),
+        itemName: talisman.name || 'Talisman',
+      });
+    });
+  }
+  return [...items, ...talismans];
+}
+
+function stackSort(a: PricedStack, b: PricedStack): number {
+  const aCrest = a.name === WAR_CREST_NAME ? 0 : 1;
+  const bCrest = b.name === WAR_CREST_NAME ? 0 : 1;
+  if (aCrest !== bCrest) return aCrest - bCrest;
+  if (a.count !== b.count) return b.count - a.count;
+  return a.name.localeCompare(b.name);
+}
+
+function addStack(target: Map<string, PricedStack>, component: CostComponent): void {
+  const existing = target.get(component.id);
+  if (existing) {
+    existing.count += component.count;
+    return;
+  }
+  target.set(component.id, {
+    id: component.id,
+    name: component.name,
+    iconUrl: component.iconUrl,
+    count: component.count,
+  });
+}
+
+/** Sum the preferred option of each settled item. Pending and failed prices are not treated as zero. */
+export function aggregateLoadoutCost(entries: readonly CostEntry[]): LoadoutCostTotal {
+  const currencies = new Map<string, PricedStack>();
+  const materials = new Map<string, PricedStack>();
+  let money = 0;
+  const unpriced: LoadoutCostTotal['unpriced'] = [];
+  const unavailable: LoadoutCostTotal['unavailable'] = [];
+  const alternatives: string[] = [];
+  const rows: LoadoutCostRow[] = [];
+  let pricedCount = 0;
+  let pendingCount = 0;
+
+  for (const entry of entries) {
+    if (entry.options == null) {
+      pendingCount += 1;
+      rows.push({
+        slotLabel: entry.slotLabel,
+        itemName: entry.itemName,
+        option: null,
+        alternativeCount: 0,
+        pending: true,
+        error: false,
+      });
+      continue;
+    }
+    if (entry.error) {
+      unavailable.push({ slotLabel: entry.slotLabel, itemName: entry.itemName });
+      rows.push({
+        slotLabel: entry.slotLabel,
+        itemName: entry.itemName,
+        option: null,
+        alternativeCount: 0,
+        pending: false,
+        error: true,
+      });
+      continue;
+    }
+    if (entry.options.length === 0) {
+      unpriced.push({ slotLabel: entry.slotLabel, itemName: entry.itemName });
+      rows.push({
+        slotLabel: entry.slotLabel,
+        itemName: entry.itemName,
+        option: null,
+        alternativeCount: 0,
+        pending: false,
+        error: false,
+      });
+      continue;
+    }
+    const preferred = entry.options[0];
+    pricedCount += 1;
+    money += preferred.money;
+    if (entry.options.length > 1) alternatives.push(entry.itemName);
+    for (const component of preferred.components) {
+      addStack(component.type === 'CURRENCY' ? currencies : materials, component);
+    }
+    rows.push({
+      slotLabel: entry.slotLabel,
+      itemName: entry.itemName,
+      option: preferred,
+      alternativeCount: entry.options.length,
+      pending: false,
+      error: false,
+    });
+  }
+
+  return {
+    currencies: [...currencies.values()].sort(stackSort),
+    materials: [...materials.values()].sort(stackSort),
+    money,
+    unpriced,
+    unavailable,
+    alternatives,
+    pricedCount,
+    totalCount: entries.length,
+    pendingCount,
+    rows,
+  };
+}
+
+/** War Crest first, then the currencies both sides spend the most of. */
+export function compareCurrencies(a: LoadoutCostTotal, b: LoadoutCostTotal): CompareCurrency[] {
+  const byId = new Map<string, CompareCurrency>();
+  for (const stack of a.currencies) {
+    byId.set(stack.id, { id: stack.id, name: stack.name, iconUrl: stack.iconUrl, countA: stack.count, countB: 0 });
+  }
+  for (const stack of b.currencies) {
+    const existing = byId.get(stack.id);
+    if (existing) {
+      existing.countB = stack.count;
+      if (!existing.iconUrl) existing.iconUrl = stack.iconUrl;
+      continue;
+    }
+    byId.set(stack.id, { id: stack.id, name: stack.name, iconUrl: stack.iconUrl, countA: 0, countB: stack.count });
+  }
+  return [...byId.values()].sort((left, right) => {
+    const leftCrest = left.name === WAR_CREST_NAME ? 0 : 1;
+    const rightCrest = right.name === WAR_CREST_NAME ? 0 : 1;
+    if (leftCrest !== rightCrest) return leftCrest - rightCrest;
+    const leftTotal = left.countA + left.countB;
+    const rightTotal = right.countA + right.countB;
+    if (leftTotal !== rightTotal) return rightTotal - leftTotal;
+    return left.name.localeCompare(right.name);
+  });
+}
+
+/** Lower positive price is bold. A missing price is a dash, and is not treated as cheaper. */
+export function costCompareClass(value: number, other: number, side: 'A' | 'B'): string {
+  if (value <= 0) return 'text-gray-400';
+  const lower = other > 0 && value < other;
+  if (side === 'A') return lower ? 'font-bold text-green-300' : 'text-green-400';
+  return lower ? 'font-bold text-red-300' : 'text-red-400';
+}
+
+const cache = new Map<string, ItemCostRecord>();
+const queued = new Set<string>();
+const inflight = new Set<string>();
+const waiters: Array<{ ids: string[]; resolve: () => void }> = [];
+let flushScheduled = false;
+
+function isVitest(): boolean {
+  const env = (globalThis as { process?: { env?: { VITEST?: string } } }).process?.env;
+  return env?.VITEST === 'true';
+}
+
+async function fetchCostChunkFromApi(ids: readonly string[]): Promise<readonly CostChunk[]> {
+  const { data } = await client.query({
+    query: GetItemCostsDocument,
+    variables: { ids: [...ids], first: ids.length },
+    fetchPolicy: 'no-cache',
+  });
+  const connection = (data as GetItemCostsQuery).items;
+  const rows = connection?.nodes ?? [];
+  const chunks: CostChunk[] = [];
+  for (const row of rows) {
+    if (!row?.id) continue;
+    const nodes = (row.soldByVendors?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
+    chunks.push({ id: String(row.id), nodes });
+  }
+  return chunks;
+}
+
+let fetcherOverride: CostFetcher | null = null;
+
+export function setItemCostFetcher(next: CostFetcher | null): void {
+  fetcherOverride = next;
+}
+
+export function resetItemCostsForTests(): void {
+  cache.clear();
+  queued.clear();
+  inflight.clear();
+  waiters.splice(0, waiters.length);
+  flushScheduled = false;
+  fetcherOverride = null;
+  useItemCostStore.getState().reset();
+}
+
+export function seedItemCostsForTests(records: Record<string, ItemCostRecord>): void {
+  const next: Record<string, ItemCostRecord> = {};
+  for (const [id, record] of Object.entries(records)) {
+    cache.set(id, record);
+    next[id] = record;
+  }
+  useItemCostStore.getState().upsert(next);
+}
+
+function publish(records: Record<string, ItemCostRecord>): void {
+  if (Object.keys(records).length === 0) return;
+  useItemCostStore.getState().upsert(records);
+}
+
+function settleWaiters(): void {
+  for (let i = waiters.length - 1; i >= 0; i -= 1) {
+    const waiter = waiters[i];
+    if (waiter.ids.every((id) => cache.has(id))) {
+      waiters.splice(i, 1);
+      waiter.resolve();
+    }
+  }
+}
+
+function chunkIds(ids: readonly string[]): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += COST_CHUNK_SIZE) {
+    chunks.push(ids.slice(i, i + COST_CHUNK_SIZE));
+  }
+  return chunks;
+}
+
+async function flushQueue(): Promise<void> {
+  const ids = [...queued];
+  queued.clear();
+  if (ids.length === 0) {
+    settleWaiters();
+    return;
+  }
+  for (const id of ids) inflight.add(id);
+  await Promise.all(chunkIds(ids).map(async (chunk) => {
+    const updates: Record<string, ItemCostRecord> = {};
+    try {
+      const rows = await (fetcherOverride ?? fetchCostChunkFromApi)(chunk);
+      const found = new Set<string>();
+      for (const row of rows) {
+        const id = String(row.id);
+        if (!chunk.includes(id) || found.has(id)) continue;
+        found.add(id);
+        const record: ItemCostRecord = { status: 'ready', options: normalizeVendorNodes(row.nodes) };
+        cache.set(id, record);
+        updates[id] = record;
+      }
+      for (const id of chunk) {
+        if (found.has(id)) continue;
+        const record: ItemCostRecord = { status: 'ready', options: [] };
+        cache.set(id, record);
+        updates[id] = record;
+      }
+    } catch {
+      for (const id of chunk) {
+        const record: ItemCostRecord = { status: 'error', options: [] };
+        cache.set(id, record);
+        updates[id] = record;
+      }
+    } finally {
+      for (const id of chunk) inflight.delete(id);
+      publish(updates);
+    }
+  }));
+  settleWaiters();
+  if (queued.size > 0 && !flushScheduled) {
+    flushScheduled = true;
+    queueMicrotask(() => {
+      flushScheduled = false;
+      void flushQueue();
+    });
+  }
+}
+
+/**
+ * Load vendor prices for these item ids. Cached ids are not requested again.
+ * Calls in the same turn share one flush, and each flush runs chunks of 15 in parallel.
+ */
+export function ensureCosts(ids: readonly string[]): Promise<void> {
+  // Component tests render loadouts. Without an installed fetcher, leave prices
+  // unloaded instead of calling the API or inventing "not sold" rows.
+  if (isVitest() && !fetcherOverride) return Promise.resolve();
+  const unique = [...new Set(ids.map((id) => String(id)).filter((id) => id.length > 0))];
+  for (const id of unique) {
+    if (!cache.has(id) && !inflight.has(id)) queued.add(id);
+  }
+  const pending = unique.filter((id) => !cache.has(id));
+  if (pending.length === 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    waiters.push({ ids: pending, resolve });
+    if (!flushScheduled && queued.size > 0) {
+      flushScheduled = true;
+      queueMicrotask(() => {
+        flushScheduled = false;
+        void flushQueue();
+      });
+    }
+  });
+}

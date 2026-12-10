@@ -1,0 +1,38 @@
+# Vendor prices for a batch of items. Keep this off GetItem and GetCharacter:
+# soldByVendors(first: 6) plus zones is about 440 field-cost per item, and the
+# API rejects a query over 10,000, so callers request at most 15 ids at a time.
+query GetItemCosts($ids: [ID!]!, $first: Int!) {
+  items(where: { id: { in: $ids } }, first: $first) {
+    nodes {
+      id
+      soldByVendors(first: 6) {
+        totalCount
+        nodes {
+          price
+          count
+          requiredItems {
+            count
+            item {
+              id
+              name
+              type
+              iconUrl
+            }
+          }
+          soldBy {
+            id
+            name
+            realm
+            title
+            spawns {
+              zone {
+                id
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
