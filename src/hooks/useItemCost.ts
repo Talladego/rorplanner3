@@ -47,6 +47,8 @@ export function useLoadoutCost(loadoutId: string | null | undefined): {
       const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, loadout?.career ?? null, {
         quests: record.questTotal,
         chapters: record.chapterTotal,
+        questsFetched: record.questFetched,
+        chaptersFetched: record.chapterFetched,
       });
       return {
         ...entry,
