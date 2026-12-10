@@ -564,6 +564,7 @@ export default function Tooltip({ children, item, className = '', isTalismanTool
                 itemId={renderItemForTooltip.id}
                 isTalisman={isTalismanTooltip || renderItemForTooltip.type === ItemType.ENHANCEMENT}
                 realm={realmForCareer(getEffectiveLoadout()?.career)}
+                career={getEffectiveLoadout()?.career ?? null}
               />
             </>
           )}
@@ -594,6 +595,7 @@ export default function Tooltip({ children, item, className = '', isTalismanTool
             itemId={renderOtherItemForTooltip.id}
             isTalisman={isTalismanTooltip || renderOtherItemForTooltip.type === ItemType.ENHANCEMENT}
             realm={realmForCareer((side ? loadoutService.getLoadoutForSide(side === 'A' ? 'B' : 'A') : null)?.career)}
+            career={(side ? loadoutService.getLoadoutForSide(side === 'A' ? 'B' : 'A') : null)?.career ?? null}
           />
         </div>,
         document.body

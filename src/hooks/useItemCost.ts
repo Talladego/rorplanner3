@@ -7,6 +7,7 @@ import {
   collectLoadoutCostItems,
   ensureCosts,
   optionsForRealm,
+  rewardLines,
   type CostEntry,
   type LoadoutCostTotal,
 } from '../services/loadout/itemCosts';
@@ -43,10 +44,20 @@ export function useLoadoutCost(loadoutId: string | null | undefined): {
       const record = byId[entry.itemId];
       if (!record) return { ...entry, options: null, error: false };
       if (record.status === 'error') return { ...entry, options: [], error: true };
-      return { ...entry, options: optionsForRealm(record.options, realm), error: false };
+      const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, loadout?.career ?? null, {
+        quests: record.questTotal,
+        chapters: record.chapterTotal,
+      });
+      return {
+        ...entry,
+        options: optionsForRealm(record.options, realm),
+        error: false,
+        questReward: sources.some((line) => line.prefix === 'Quest reward'),
+        influenceReward: sources.some((line) => line.prefix === 'Influence reward'),
+      };
     });
     return aggregateLoadoutCost(entries);
-  }, [collected, byId, realm]);
+  }, [collected, byId, realm, loadout?.career]);
 
   return { total, realm };
 }

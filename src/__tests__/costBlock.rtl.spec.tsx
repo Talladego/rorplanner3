@@ -114,6 +114,47 @@ describe('tooltip cost section', () => {
     expect(screen.queryByText('Cost')).not.toBeInTheDocument();
   });
 
+  it('names the quest and influence chapter instead of the unsold line', () => {
+    seedItemCostsForTests({
+      boots: {
+        status: 'ready',
+        options: [],
+        quests: [
+          {
+            id: '14107',
+            name: 'Every Last Scrap',
+            choice: true,
+            races: ['DWARF', 'EMPIRE', 'HIGH_ELF'],
+            careers: [],
+            starters: [{ realm: 'ORDER', zones: ['High Pass'] }],
+          },
+          {
+            id: '33062',
+            name: 'Lifting Spirits',
+            choice: false,
+            races: ['DWARF', 'EMPIRE', 'HIGH_ELF'],
+            careers: [],
+            starters: [],
+          },
+        ],
+        chapters: [
+          { id: '204', name: 'Altdorf: Sigmar Crypts (Order)' },
+          { id: '305', name: 'The Inevitable City: Bilerot Burrow (Destruction)' },
+        ],
+      },
+    });
+    render(<CostBlock itemId="boots" realm="ORDER" career={Career.IRON_BREAKER} />);
+    expect(screen.getByText('Every Last Scrap')).toBeInTheDocument();
+    expect(screen.getByText(/Quest reward:/)).toBeInTheDocument();
+    expect(screen.getByText(/High Pass/)).toBeInTheDocument();
+    expect(screen.getByText(/\(choice\)/)).toBeInTheDocument();
+    expect(screen.getByText('+1 more')).toBeInTheDocument();
+    expect(screen.getByText('Altdorf: Sigmar Crypts (Order)')).toBeInTheDocument();
+    expect(screen.getByText(/Influence reward:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Destruction/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Not sold by vendors')).not.toBeInTheDocument();
+  });
+
   it('omits the section while the price is missing or the request failed', () => {
     const { rerender } = render(<CostBlock itemId="pending" />);
     expect(screen.queryByText('Cost')).not.toBeInTheDocument();
