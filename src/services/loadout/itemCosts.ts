@@ -96,6 +96,8 @@ export interface CostChunk {
   nodes: readonly RawVendorNode[];
   quests?: readonly RawQuestNode[];
   chapters?: readonly RawChapterNode[];
+  questTotal?: number;
+  chapterTotal?: number;
   /** soldByVendors.totalCount was higher than the rows returned on this page. */
   truncated?: boolean;
 }
@@ -457,19 +459,19 @@ function questMatchesCareer(quest: QuestSource, career: Career): boolean {
 }
 
 /**
- * Keep quests this realm and career can take. When that leaves nothing, keep
- * the unfiltered list so the tooltip still names a source.
+ * Keep quests this realm can give. A career filter that matches nothing falls
+ * back to that realm list. If the realm filter matches nothing, there is no line.
  */
 export function selectQuestSources(
   quests: readonly QuestSource[],
   realm: CostRealm | null,
   career: Career | null,
 ): QuestSource[] {
-  const matching = quests.filter((quest) => (
-    (realm == null || questMatchesRealm(quest, realm))
-    && (career == null || questMatchesCareer(quest, career))
-  ));
-  return matching.length > 0 ? matching : [...quests];
+  const inRealm = realm == null ? [...quests] : quests.filter((quest) => questMatchesRealm(quest, realm));
+  if (inRealm.length === 0) return [];
+  if (career == null) return inRealm;
+  const inCareer = inRealm.filter((quest) => questMatchesCareer(quest, career));
+  return inCareer.length > 0 ? inCareer : inRealm;
 }
 
 function chapterMatchesRealm(chapter: ChapterSource, realm: CostRealm): boolean {
@@ -504,12 +506,25 @@ export interface RewardLine {
   more: number;
 }
 
-/** One muted line per kind of source. Extra quests or chapters are "+N more". */
+export interface RewardTotals {
+  /** rewardedFromQuests.totalCount. Larger than the fetched page when the list was cut. */
+  quests?: number;
+  /** rewardedFromChapters.totalCount. */
+  chapters?: number;
+}
+
+function moreThanShown(visible: number, total: number | undefined): number {
+  const reported = total != null && total > visible ? total : visible;
+  return Math.max(0, reported - 1);
+}
+
+/** One muted line per kind of source. "+N more" uses the API total, not just the fetched page. */
 export function rewardLines(
   quests: readonly QuestSource[],
   chapters: readonly ChapterSource[],
   realm: CostRealm | null,
   career: Career | null,
+  totals?: RewardTotals,
 ): RewardLine[] {
   const lines: RewardLine[] = [];
   const visibleQuests = selectQuestSources(quests, realm, career);
@@ -520,7 +535,7 @@ export function rewardLines(
       name: first.name,
       zone: zoneForQuest(first, realm),
       choice: first.choice,
-      more: visibleQuests.length - 1,
+      more: moreThanShown(visibleQuests.length, totals?.quests),
     });
   }
   const visibleChapters = selectChapterSources(chapters, realm);
@@ -530,7 +545,7 @@ export function rewardLines(
       name: visibleChapters[0].name,
       zone: null,
       choice: false,
-      more: visibleChapters.length - 1,
+      more: moreThanShown(visibleChapters.length, totals?.chapters),
     });
   }
   return lines;
@@ -755,10 +770,18 @@ async function fetchCostChunkFromApi(ids: readonly string[]): Promise<readonly C
     const questNodes = (row.rewardedFromQuests?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
     const chapterNodes = (row.rewardedFromChapters?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
     const itemId = String(row.id);
-    const truncated = vendorPageTruncated(itemId, row.soldByVendors?.totalCount, nodes.length)
-      || vendorPageTruncated(itemId, row.rewardedFromQuests?.totalCount, questNodes.length, 'rewardedFromQuests')
-      || vendorPageTruncated(itemId, row.rewardedFromChapters?.totalCount, chapterNodes.length, 'rewardedFromChapters');
-    chunks.push({ id: itemId, nodes, quests: questNodes, chapters: chapterNodes, truncated });
+    const vendorCut = vendorPageTruncated(itemId, row.soldByVendors?.totalCount, nodes.length);
+    const questCut = vendorPageTruncated(itemId, row.rewardedFromQuests?.totalCount, questNodes.length, 'rewardedFromQuests');
+    const chapterCut = vendorPageTruncated(itemId, row.rewardedFromChapters?.totalCount, chapterNodes.length, 'rewardedFromChapters');
+    chunks.push({
+      id: itemId,
+      nodes,
+      quests: questNodes,
+      chapters: chapterNodes,
+      questTotal: row.rewardedFromQuests?.totalCount ?? questNodes.length,
+      chapterTotal: row.rewardedFromChapters?.totalCount ?? chapterNodes.length,
+      truncated: vendorCut || questCut || chapterCut,
+    });
   }
   return chunks;
 }
@@ -840,6 +863,8 @@ async function flushQueue(): Promise<void> {
           options: normalizeVendorNodes(row.nodes),
           quests: readQuestSources(id, row.quests),
           chapters: readChapterSources(row.chapters),
+          questTotal: row.questTotal,
+          chapterTotal: row.chapterTotal,
           ...(row.truncated ? { truncated: true } : {}),
         };
         retryNotBefore.delete(id);
@@ -881,7 +906,7 @@ async function flushQueue(): Promise<void> {
 /**
  * Load vendor prices for these item ids. Successful results are cached.
  * A failed id is shown as an error and asked again after a short backoff.
- * Calls in the same turn share one flush, and each flush runs chunks of 15 in parallel.
+ * Calls in the same turn share one flush, and each flush runs chunks of 10 in parallel.
  */
 export function ensureCosts(ids: readonly string[]): Promise<void> {
   // Component tests render loadouts. Without an installed fetcher, leave prices

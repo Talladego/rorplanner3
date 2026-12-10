@@ -88,7 +88,10 @@ export default function CostBlock({ itemId, isTalisman = false, realm = null, ca
   if (!record || record.status === 'error') return null;
 
   const options = optionsForRealm(record.options, realm);
-  const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, career);
+  const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, career, {
+    quests: record.questTotal,
+    chapters: record.chapterTotal,
+  });
   if (options.length === 0 && sources.length === 0) {
     if (isTalisman) return null;
     return (
