@@ -79,7 +79,10 @@ export default function LoadoutCostPanel({ loadoutId }: { loadoutId: string | nu
               <span className="pill">{total.unpriced.length}</span>
               <span>
                 <b>No vendor price:</b>
-                {` ${total.unpriced.map((entry) => entry.itemName).join(', ')}`}
+                {` ${total.unpriced.map((entry) => {
+                  const note = entry.questReward ? ' (quest reward)' : entry.influenceReward ? ' (influence reward)' : '';
+                  return `${entry.itemName}${note}`;
+                }).join(', ')}`}
               </span>
             </div>
           )}

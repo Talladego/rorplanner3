@@ -9,7 +9,7 @@ import {
   iconUrlForCostItem,
   type CostRealm,
 } from '../../constants/costRules';
-import { EquipSlot, type Loadout } from '../../types';
+import { EquipSlot, type Career, type Loadout } from '../../types';
 import { useItemCostStore, type ItemCostRecord } from '../../store/itemCost/itemCostStore';
 
 export interface RawVendorNode {
@@ -53,9 +53,49 @@ export interface CostOption {
   vendors: CostVendor[];
 }
 
+export interface RawQuestNode {
+  readonly id?: string | null;
+  readonly name?: string | null;
+  readonly raceRestriction?: readonly string[] | null;
+  readonly careerRestriction?: readonly string[] | null;
+  readonly rewardsChoice?: ReadonlyArray<{ readonly item?: { readonly id?: string | null } | null } | null> | null;
+  readonly rewardsGiven?: ReadonlyArray<{ readonly item?: { readonly id?: string | null } | null } | null> | null;
+  readonly starterCreatures?: ReadonlyArray<{
+    readonly realm?: string | null;
+    readonly spawns?: ReadonlyArray<{ readonly zone?: { readonly name?: string | null } | null } | null> | null;
+  } | null> | null;
+}
+
+export interface RawChapterNode {
+  readonly id?: string | null;
+  readonly name?: string | null;
+}
+
+export interface QuestStarter {
+  realm: string | null;
+  zones: string[];
+}
+
+/** A quest that gives this item. Realm and career filtering happens at display time. */
+export interface QuestSource {
+  id: string;
+  name: string;
+  choice: boolean;
+  races: string[];
+  careers: string[];
+  starters: QuestStarter[];
+}
+
+export interface ChapterSource {
+  id: string;
+  name: string;
+}
+
 export interface CostChunk {
   id: string;
   nodes: readonly RawVendorNode[];
+  quests?: readonly RawQuestNode[];
+  chapters?: readonly RawChapterNode[];
   /** soldByVendors.totalCount was higher than the rows returned on this page. */
   truncated?: boolean;
 }
@@ -69,6 +109,10 @@ export interface CostEntry {
   /** null while this item's price has not come back yet. */
   options: CostOption[] | null;
   error: boolean;
+  /** Surviving quest source after realm and career filtering. */
+  questReward?: boolean;
+  /** Surviving influence-chapter source after realm filtering. */
+  influenceReward?: boolean;
 }
 
 export interface PricedStack {
@@ -91,7 +135,7 @@ export interface LoadoutCostTotal {
   currencies: PricedStack[];
   materials: PricedStack[];
   money: number;
-  unpriced: Array<{ slotLabel: string; itemName: string }>;
+  unpriced: Array<{ slotLabel: string; itemName: string; questReward: boolean; influenceReward: boolean }>;
   unavailable: Array<{ slotLabel: string; itemName: string }>;
   alternatives: string[];
   pricedCount: number;
@@ -336,12 +380,160 @@ export function optionsForRealm(options: readonly CostOption[], realm: CostRealm
  * True when the API reported more vendor rows than this page returned.
  * Logs once so a truncated price is not silent.
  */
-export function vendorPageTruncated(itemId: string, totalCount: number | null | undefined, returned: number): boolean {
+export function vendorPageTruncated(
+  itemId: string,
+  totalCount: number | null | undefined,
+  returned: number,
+  source = 'soldByVendors',
+): boolean {
   const truncated = typeof totalCount === 'number' && totalCount > returned;
   if (truncated) {
-    console.warn(`Item ${itemId} soldByVendors listed ${totalCount} rows; kept ${returned}.`);
+    console.warn(`Item ${itemId} ${source} listed ${totalCount} rows; kept ${returned}.`);
   }
   return truncated;
+}
+
+const ORDER_RACES = new Set(['DWARF', 'EMPIRE', 'HIGH_ELF']);
+const DESTRUCTION_RACES = new Set(['ORC', 'GOBLIN', 'CHAOS', 'DARK_ELF']);
+
+function realmOfRace(race: string): CostRealm | null {
+  if (ORDER_RACES.has(race)) return 'ORDER';
+  if (DESTRUCTION_RACES.has(race)) return 'DESTRUCTION';
+  return null;
+}
+
+function uniqueZones(names: readonly (string | null | undefined)[]): string[] {
+  const zones: string[] = [];
+  for (const name of names) {
+    const zone = name?.trim();
+    if (zone && !zones.includes(zone)) zones.push(zone);
+  }
+  return zones;
+}
+
+/** Turn quest connection nodes into sources. `choice` is true when this item is a choice reward. */
+export function readQuestSources(itemId: string, nodes: readonly RawQuestNode[] | null | undefined): QuestSource[] {
+  const sources: QuestSource[] = [];
+  for (const node of nodes ?? []) {
+    const name = node?.name?.trim();
+    if (!name) continue;
+    const choiceIds = (node?.rewardsChoice ?? []).map((reward) => reward?.item?.id).filter((id): id is string => !!id);
+    const starters: QuestStarter[] = [];
+    for (const starter of node?.starterCreatures ?? []) {
+      if (!starter) continue;
+      const zones = uniqueZones((starter.spawns ?? []).map((spawn) => spawn?.zone?.name));
+      starters.push({ realm: starter.realm ?? null, zones });
+    }
+    sources.push({
+      id: String(node?.id ?? name),
+      name,
+      choice: choiceIds.includes(itemId),
+      races: [...(node?.raceRestriction ?? [])],
+      careers: [...(node?.careerRestriction ?? [])],
+      starters,
+    });
+  }
+  return sources;
+}
+
+export function readChapterSources(nodes: readonly RawChapterNode[] | null | undefined): ChapterSource[] {
+  const sources: ChapterSource[] = [];
+  for (const node of nodes ?? []) {
+    const name = node?.name?.trim();
+    if (!name) continue;
+    sources.push({ id: String(node?.id ?? name), name });
+  }
+  return sources;
+}
+
+function questMatchesRealm(quest: QuestSource, realm: CostRealm): boolean {
+  if (quest.races.length === 0) return true;
+  return quest.races.some((race) => realmOfRace(race) === realm);
+}
+
+function questMatchesCareer(quest: QuestSource, career: Career): boolean {
+  if (quest.careers.length === 0) return true;
+  return quest.careers.includes(career);
+}
+
+/**
+ * Keep quests this realm and career can take. When that leaves nothing, keep
+ * the unfiltered list so the tooltip still names a source.
+ */
+export function selectQuestSources(
+  quests: readonly QuestSource[],
+  realm: CostRealm | null,
+  career: Career | null,
+): QuestSource[] {
+  const matching = quests.filter((quest) => (
+    (realm == null || questMatchesRealm(quest, realm))
+    && (career == null || questMatchesCareer(quest, career))
+  ));
+  return matching.length > 0 ? matching : [...quests];
+}
+
+function chapterMatchesRealm(chapter: ChapterSource, realm: CostRealm): boolean {
+  const name = chapter.name.toLowerCase();
+  const order = name.includes('(order)');
+  const destruction = name.includes('(destruction)');
+  if (order && !destruction) return realm === 'ORDER';
+  if (destruction && !order) return realm === 'DESTRUCTION';
+  return true;
+}
+
+export function selectChapterSources(chapters: readonly ChapterSource[], realm: CostRealm | null): ChapterSource[] {
+  if (!realm) return [...chapters];
+  const matching = chapters.filter((chapter) => chapterMatchesRealm(chapter, realm));
+  return matching.length > 0 ? matching : [...chapters];
+}
+
+function zoneForQuest(quest: QuestSource, realm: CostRealm | null): string | null {
+  const withZones = quest.starters.filter((starter) => starter.zones.length > 0);
+  const matching = realm == null
+    ? withZones
+    : withZones.filter((starter) => starter.realm === realm || starter.realm === 'NEUTRAL' || starter.realm == null);
+  const pool = matching.length > 0 ? matching : withZones;
+  return pool[0]?.zones[0] ?? null;
+}
+
+export interface RewardLine {
+  prefix: 'Quest reward' | 'Influence reward';
+  name: string;
+  zone: string | null;
+  choice: boolean;
+  more: number;
+}
+
+/** One muted line per kind of source. Extra quests or chapters are "+N more". */
+export function rewardLines(
+  quests: readonly QuestSource[],
+  chapters: readonly ChapterSource[],
+  realm: CostRealm | null,
+  career: Career | null,
+): RewardLine[] {
+  const lines: RewardLine[] = [];
+  const visibleQuests = selectQuestSources(quests, realm, career);
+  if (visibleQuests.length > 0) {
+    const first = visibleQuests[0];
+    lines.push({
+      prefix: 'Quest reward',
+      name: first.name,
+      zone: zoneForQuest(first, realm),
+      choice: first.choice,
+      more: visibleQuests.length - 1,
+    });
+  }
+  const visibleChapters = selectChapterSources(chapters, realm);
+  if (visibleChapters.length > 0) {
+    lines.push({
+      prefix: 'Influence reward',
+      name: visibleChapters[0].name,
+      zone: null,
+      choice: false,
+      more: visibleChapters.length - 1,
+    });
+  }
+  return lines;
 }
 
 export interface VendorLine {
@@ -454,7 +646,12 @@ export function aggregateLoadoutCost(entries: readonly CostEntry[]): LoadoutCost
       continue;
     }
     if (entry.options.length === 0) {
-      unpriced.push({ slotLabel: entry.slotLabel, itemName: entry.itemName });
+      unpriced.push({
+        slotLabel: entry.slotLabel,
+        itemName: entry.itemName,
+        questReward: entry.questReward === true,
+        influenceReward: entry.influenceReward === true,
+      });
       rows.push({
         slotLabel: entry.slotLabel,
         itemName: entry.itemName,
@@ -555,8 +752,13 @@ async function fetchCostChunkFromApi(ids: readonly string[]): Promise<readonly C
   for (const row of rows) {
     if (!row?.id) continue;
     const nodes = (row.soldByVendors?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
-    const truncated = vendorPageTruncated(String(row.id), row.soldByVendors?.totalCount, nodes.length);
-    chunks.push({ id: String(row.id), nodes, truncated });
+    const questNodes = (row.rewardedFromQuests?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
+    const chapterNodes = (row.rewardedFromChapters?.nodes ?? []).filter((node): node is NonNullable<typeof node> => node != null);
+    const itemId = String(row.id);
+    const truncated = vendorPageTruncated(itemId, row.soldByVendors?.totalCount, nodes.length)
+      || vendorPageTruncated(itemId, row.rewardedFromQuests?.totalCount, questNodes.length, 'rewardedFromQuests')
+      || vendorPageTruncated(itemId, row.rewardedFromChapters?.totalCount, chapterNodes.length, 'rewardedFromChapters');
+    chunks.push({ id: itemId, nodes, quests: questNodes, chapters: chapterNodes, truncated });
   }
   return chunks;
 }
@@ -636,6 +838,8 @@ async function flushQueue(): Promise<void> {
         const record: ItemCostRecord = {
           status: 'ready',
           options: normalizeVendorNodes(row.nodes),
+          quests: readQuestSources(id, row.quests),
+          chapters: readChapterSources(row.chapters),
           ...(row.truncated ? { truncated: true } : {}),
         };
         retryNotBefore.delete(id);
