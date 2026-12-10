@@ -7,6 +7,8 @@ import {
   ensureCosts,
   normalizeVendorNodes,
   optionsForRealm,
+  readQuestSources,
+  rewardLines,
   resetItemCostsForTests,
   setItemCostFetcher,
   vendorLine,
@@ -392,6 +394,112 @@ describe('loadout totals', () => {
   });
 });
 
+describe('quest and influence sources', () => {
+  const quests = readQuestSources('434096', [
+    {
+      id: '14107',
+      name: 'Every Last Scrap',
+      raceRestriction: ['DWARF', 'HIGH_ELF', 'EMPIRE'],
+      careerRestriction: ['IRON_BREAKER', 'SLAYER'],
+      rewardsChoice: [{ item: { id: '434096' } }],
+      rewardsGiven: [],
+      starterCreatures: [{ realm: 'ORDER', spawns: [{ zone: { name: 'High Pass' } }] }],
+    },
+    {
+      id: '33062',
+      name: 'Lifting Spirits',
+      raceRestriction: ['ORC', 'GOBLIN', 'CHAOS', 'DARK_ELF'],
+      careerRestriction: [],
+      rewardsGiven: [{ item: { id: '434096' } }],
+      rewardsChoice: [],
+      starterCreatures: [{ realm: 'DESTRUCTION', spawns: [{ zone: { name: 'The Inevitable City' } }] }],
+    },
+    {
+      id: '9',
+      name: 'Slayer Only',
+      raceRestriction: ['DWARF', 'EMPIRE', 'HIGH_ELF'],
+      careerRestriction: ['SLAYER'],
+      rewardsChoice: [],
+      rewardsGiven: [{ item: { id: '434096' } }],
+      starterCreatures: [],
+    },
+  ]);
+  const chapters = [
+    { id: '204', name: 'The Inevitable City: Bloodwrought Enclaves (Order)' },
+    { id: '305', name: 'The Inevitable City: Bloodwrought Enclaves (Destruction)' },
+  ];
+
+  it('marks choice rewards, keeps the matching realm and career, and counts the rest', () => {
+    expect(quests[0].choice).toBe(true);
+    expect(quests[1].choice).toBe(false);
+    const [quest, influence] = rewardLines(quests, chapters, 'ORDER', Career.IRON_BREAKER);
+    expect(quest).toEqual({
+      prefix: 'Quest reward',
+      name: 'Every Last Scrap',
+      zone: 'High Pass',
+      choice: true,
+      more: 0,
+    });
+    expect(influence).toEqual({
+      prefix: 'Influence reward',
+      name: 'The Inevitable City: Bloodwrought Enclaves (Order)',
+      zone: null,
+      choice: false,
+      more: 0,
+    });
+  });
+
+  it('uses the destruction quest and chapter for a destruction career', () => {
+    const [quest, influence] = rewardLines(quests, chapters, 'DESTRUCTION', Career.CHOPPA);
+    expect(quest.name).toBe('Lifting Spirits');
+    expect(quest.zone).toBe('The Inevitable City');
+    expect(quest.choice).toBe(false);
+    expect(influence.name).toContain('(Destruction)');
+  });
+
+  it('keeps this realm when the career filter removes every quest, and hides other realms', () => {
+    const lines = rewardLines(quests, [], 'ORDER', Career.CHOPPA);
+    expect(lines.map((line) => line.name)).toEqual(['Every Last Scrap']);
+    expect(lines[0].more).toBe(1);
+    expect(lines[0].name).not.toBe('Lifting Spirits');
+  });
+
+  it('shows no quest line when every quest belongs to the other realm', () => {
+    const onlyDestruction = quests.filter((quest) => quest.name === 'Lifting Spirits');
+    expect(rewardLines(onlyDestruction, [], 'ORDER', Career.IRON_BREAKER)).toEqual([]);
+  });
+
+  it('counts quests past the fetched page with totalCount', () => {
+    const [line] = rewardLines(quests.filter((quest) => quest.name === 'Every Last Scrap'), [], 'ORDER', Career.IRON_BREAKER, { quests: 6 });
+    expect(line.more).toBe(5);
+    const [chapter] = rewardLines([], chapters.filter((entry) => entry.name.includes('(Order)')), 'ORDER', null, { chapters: 7 });
+    expect(chapter.more).toBe(6);
+  });
+
+  it('returns no lines when the item has no quest or chapter', () => {
+    expect(rewardLines([], [], 'ORDER', Career.IRON_BREAKER)).toEqual([]);
+  });
+
+  it('labels an unpriced quest reward in the loadout footnote data', () => {
+    const total = aggregateLoadoutCost([{
+      slotLabel: 'Boots',
+      itemId: '434096',
+      itemName: 'Annihilator Steadkeeps',
+      error: false,
+      options: [],
+      questReward: true,
+      influenceReward: false,
+    }]);
+    expect(total.unpriced).toEqual([{
+      slotLabel: 'Boots',
+      itemName: 'Annihilator Steadkeeps',
+      questReward: true,
+      influenceReward: false,
+    }]);
+    expect(total.pricedCount).toBe(0);
+  });
+});
+
 describe('realm for career', () => {
   it('maps Order and Destruction careers', () => {
     expect(realmForCareer(Career.IRON_BREAKER)).toBe('ORDER');
@@ -424,7 +532,7 @@ describe('item cost requests', () => {
     expect(useItemCostStore.getState().byId.a.status).toBe('ready');
   });
 
-  it('requests parallel chunks of 15', async () => {
+  it('requests parallel chunks of 10', async () => {
     const calls: string[][] = [];
     setItemCostFetcher(async (ids) => {
       calls.push([...ids]);
@@ -432,7 +540,7 @@ describe('item cost requests', () => {
     });
     const ids = Array.from({ length: 16 }, (_, index) => String(index + 1));
     await ensureCosts(ids);
-    expect(calls.map((chunk) => chunk.length).sort((a, b) => a - b)).toEqual([1, 15]);
+    expect(calls.map((chunk) => chunk.length).sort((a, b) => a - b)).toEqual([6, 10]);
     expect(calls.flat().sort()).toEqual([...ids].sort());
   });
 
@@ -476,6 +584,10 @@ describe('item cost requests', () => {
       expect(warn).toHaveBeenCalledWith('Item 434096 soldByVendors listed 8 rows; kept 6.');
       expect(vendorPageTruncated('434096', 6, 6)).toBe(false);
       expect(vendorPageTruncated('434096', null, 1)).toBe(false);
+      expect(vendorPageTruncated('434096', 6, 4, 'rewardedFromQuests')).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 rewardedFromQuests listed 6 rows; kept 4.');
+      expect(vendorPageTruncated('434096', 5, 4, 'rewardedFromChapters')).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 rewardedFromChapters listed 5 rows; kept 4.');
     } finally {
       warn.mockRestore();
     }

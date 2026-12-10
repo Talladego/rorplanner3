@@ -16,8 +16,12 @@ export const HIDDEN_CURRENCY_IDS: ReadonlySet<string> = new Set(['666666']);
  */
 export const TEST_VENDOR_NAME = /\b(?:test|dev)\b/i;
 
-/** Ids per GetItemCosts request. 15 keeps the query under the 10,000 field-cost cap. */
-export const COST_CHUNK_SIZE = 15;
+/**
+ * Ids per GetItemCosts request. Vendors plus quest and chapter sources are
+ * about 880 field-cost per item. 15 ids measured 13,277, over the 10,000 cap,
+ * so each request stays at 10.
+ */
+export const COST_CHUNK_SIZE = 10;
 
 /** How long a failed price stays on screen before the next ensureCosts may try again. */
 export const COST_ERROR_RETRY_MS = 1500;

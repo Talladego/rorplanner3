@@ -1,11 +1,19 @@
 import { create } from 'zustand';
-import type { CostOption } from '../../services/loadout/itemCosts';
+import type { ChapterSource, CostOption, QuestSource } from '../../services/loadout/itemCosts';
 
 export interface ItemCostRecord {
   status: 'ready' | 'error';
   /** Normalized options before realm filtering. Empty means the item is not sold by a vendor. */
   options: CostOption[];
-  /** The vendor page stopped before soldByVendors.totalCount. Prices may be incomplete. */
+  /** Quests that reward the item, before realm and career filtering. */
+  quests?: QuestSource[];
+  /** rewardedFromQuests.totalCount, which can be larger than quests.length. */
+  questTotal?: number;
+  /** Influence chapters that reward the item, before realm filtering. */
+  chapters?: ChapterSource[];
+  /** rewardedFromChapters.totalCount, which can be larger than chapters.length. */
+  chapterTotal?: number;
+  /** A vendor, quest, or chapter page stopped before its totalCount. */
   truncated?: boolean;
 }
 
