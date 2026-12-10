@@ -28,6 +28,20 @@ export const VENDOR_PAGE_SIZE = 6;
 /** Printed first whenever a currency list is sorted. */
 export const WAR_CREST_NAME = 'War Crest';
 
+/**
+ * Currencies whose armory icon is a placeholder. Keys are item ids.
+ * This is not a host switch: assets.warol.net does not have every icon.
+ */
+export const CURRENCY_ICON_OVERRIDES: Readonly<Record<string, string>> = {
+  // War Emblem. Armory item/11154 is "NO ICON SET". In-game icon 25034 is the yellow coin.
+  '19457': 'https://assets.warol.net/live/icons/25034.png',
+};
+
+/** Icon to draw for a priced component. Unknown ids keep the API URL. */
+export function iconUrlForCostItem(itemId: string, apiIconUrl: string): string {
+  return CURRENCY_ICON_OVERRIDES[itemId] ?? apiIconUrl;
+}
+
 export type CostRealm = 'ORDER' | 'DESTRUCTION';
 
 const ORDER_RACES: ReadonlySet<Race> = new Set([Race.DWARF, Race.EMPIRE, Race.HIGH_ELF]);
