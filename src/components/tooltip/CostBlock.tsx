@@ -1,7 +1,8 @@
 import { formatCount } from '../../utils/money';
 import { useItemCost } from '../../hooks/useItemCost';
-import { optionsForRealm, vendorLine, type CostOption } from '../../services/loadout/itemCosts';
+import { optionsForRealm, rewardLines, vendorLine, type CostOption, type RewardLine } from '../../services/loadout/itemCosts';
 import type { CostRealm } from '../../constants/costRules';
+import type { Career } from '../../types';
 import CoinAmount from '../cost/CoinAmount';
 
 interface CostBlockProps {
@@ -10,6 +11,8 @@ interface CostBlockProps {
   isTalisman?: boolean;
   /** Loadout realm. Vendors from the other realm are hidden when a matching vendor remains. */
   realm?: CostRealm | null;
+  /** Loadout career. Quest restrictions that name careers are filtered with it. */
+  career?: Career | null;
 }
 
 function CostLines({ option, tagTradeIn }: { option: CostOption; tagTradeIn: boolean }) {
@@ -47,6 +50,23 @@ function CostLines({ option, tagTradeIn }: { option: CostOption; tagTradeIn: boo
   return <>{lines}</>;
 }
 
+function SourceLines({ lines }: { lines: readonly RewardLine[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <>
+      {lines.map((line) => (
+        <div className="cost-vendor" key={line.prefix}>
+          {`${line.prefix}: `}
+          <b>{line.name}</b>
+          {line.zone ? ` · ${line.zone}` : ''}
+          {line.choice ? ' (choice)' : ''}
+          {line.more > 0 && <span>{` +${line.more} more`}</span>}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function VendorLine({ option }: { option: CostOption }) {
   const line = vendorLine(option);
   if (!line) return null;
@@ -63,12 +83,13 @@ function VendorLine({ option }: { option: CostOption }) {
  * Last section of an item tooltip. Missing or failed prices render nothing,
  * so the rest of the tooltip is never blocked on the vendor query.
  */
-export default function CostBlock({ itemId, isTalisman = false, realm = null }: CostBlockProps) {
+export default function CostBlock({ itemId, isTalisman = false, realm = null, career = null }: CostBlockProps) {
   const record = useItemCost(itemId);
   if (!record || record.status === 'error') return null;
 
   const options = optionsForRealm(record.options, realm);
-  if (options.length === 0) {
+  const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, career);
+  if (options.length === 0 && sources.length === 0) {
     if (isTalisman) return null;
     return (
       <div className="cost-block">
@@ -83,6 +104,17 @@ export default function CostBlock({ itemId, isTalisman = false, realm = null }: 
     );
   }
 
+  if (options.length === 0) {
+    return (
+      <div className="cost-block">
+        <div className="cost-head">
+          <span className="cost-title">Cost</span>
+        </div>
+        <SourceLines lines={sources} />
+      </div>
+    );
+  }
+
   if (options.length === 1) {
     return (
       <div className="cost-block">
@@ -92,6 +124,7 @@ export default function CostBlock({ itemId, isTalisman = false, realm = null }: 
         </div>
         <CostLines option={options[0]} tagTradeIn />
         <VendorLine option={options[0]} />
+        <SourceLines lines={sources} />
       </div>
     );
   }
@@ -115,6 +148,7 @@ export default function CostBlock({ itemId, isTalisman = false, realm = null }: 
           </div>
         </div>
       ))}
+      <SourceLines lines={sources} />
     </div>
   );
 }
