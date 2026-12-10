@@ -6,6 +6,7 @@ import {
   HIDDEN_CURRENCY_IDS,
   TEST_VENDOR_NAME,
   WAR_CREST_NAME,
+  iconUrlForCostItem,
   type CostRealm,
 } from '../../constants/costRules';
 import { EquipSlot, type Loadout } from '../../types';
@@ -222,7 +223,7 @@ function readComponents(node: RawVendorNode): CostComponent[] | null {
       id,
       name: item?.name?.trim() || 'Item',
       type: item?.type || 'NONE',
-      iconUrl: item?.iconUrl || '',
+      iconUrl: iconUrlForCostItem(id, item?.iconUrl || ''),
       count: Math.max(0, Math.trunc(required?.count ?? 0)),
     });
   }
