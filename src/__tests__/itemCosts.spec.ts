@@ -1,0 +1,467 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  aggregateLoadoutCost,
+  compareCostOptions,
+  compareCurrencies,
+  costCompareClass,
+  ensureCosts,
+  normalizeVendorNodes,
+  optionsForRealm,
+  resetItemCostsForTests,
+  setItemCostFetcher,
+  vendorLine,
+  vendorPageTruncated,
+  type CostOption,
+  type RawVendorNode,
+} from '../services/loadout/itemCosts';
+import { formatMoneyLabel, moneyCoins, splitMoney } from '../utils/money';
+import { COST_ERROR_RETRY_MS, realmForCareer } from '../constants/costRules';
+import { Career } from '../types';
+import { useItemCostStore } from '../store/itemCost/itemCostStore';
+
+function seller(name: string, realm: string | null, zone?: string): NonNullable<RawVendorNode['soldBy']>[number] {
+  return {
+    name,
+    realm,
+    spawns: zone ? [{ zone: { name: zone } }] : [],
+  };
+}
+
+function currency(id: string, name: string, count: number, icon = `https://armory.returnofreckoning.com/item/${id}`) {
+  return {
+    count,
+    item: { id, name, type: 'CURRENCY', iconUrl: icon },
+  };
+}
+
+function material(id: string, name: string, count: number) {
+  return {
+    count,
+    item: { id, name, type: 'ACCESSORY', iconUrl: `https://armory.returnofreckoning.com/item/${id}` },
+  };
+}
+
+describe('money formatting', () => {
+  it('splits brass into gold, silver, and brass', () => {
+    expect(splitMoney(500_000)).toEqual({ gold: 50, silver: 0, brass: 0 });
+    expect(splitMoney(400_000)).toEqual({ gold: 40, silver: 0, brass: 0 });
+    expect(splitMoney(10_150)).toEqual({ gold: 1, silver: 1, brass: 50 });
+    expect(splitMoney(250)).toEqual({ gold: 0, silver: 2, brass: 50 });
+    expect(splitMoney(0)).toEqual({ gold: 0, silver: 0, brass: 0 });
+  });
+
+  it('omits zero coins and keeps a brass coin for a free price', () => {
+    expect(formatMoneyLabel(500_000)).toBe('50g');
+    expect(formatMoneyLabel(10_150)).toBe('1g 1s 50b');
+    expect(formatMoneyLabel(250)).toBe('2s 50b');
+    expect(formatMoneyLabel(0)).toBe('0b');
+    expect(moneyCoins(500_000).map((coin) => coin.unit)).toEqual(['g']);
+  });
+});
+
+describe('vendor cost normalization', () => {
+  const bloodlust: RawVendorNode[] = [
+    {
+      price: 0,
+      requiredItems: [currency('1605', "Sentinel Veteran's Medallion", 2)],
+      soldBy: [
+        seller('Asrak the Proud', 'DESTRUCTION', 'The Inevitable City'),
+        seller('Rupert the Humble', 'ORDER', 'Altdorf'),
+      ],
+    },
+    {
+      price: 400_000,
+      requiredItems: [currency('297', 'Sentinel Soul', 1)],
+      soldBy: [
+        seller('Helgayaga Stoneheart', 'ORDER', 'Karaz-a-Karak Middle Deeps'),
+        seller('Smith-Boss Tikkel', 'DESTRUCTION', 'Karak Eight Peaks Da Deeps'),
+        seller('Malnourished Margaret', 'ORDER', 'Altdorf'),
+        seller('Blump', 'DESTRUCTION', 'The Inevitable City'),
+      ],
+    },
+  ];
+
+  it('drops orphans, test vendors, and Dev\'s Doubloon, and keeps a free librarian price', () => {
+    const options = normalizeVendorNodes([
+      { price: 100, requiredItems: [], soldBy: [] },
+      { price: 100, requiredItems: [], soldBy: null },
+      {
+        price: 5,
+        requiredItems: [currency('1', 'Real Token', 1)],
+        soldBy: [seller('Dev Test Quartermaster', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 5,
+        requiredItems: [currency('1', 'Real Token', 1)],
+        soldBy: [seller('Doomsday test', 'ORDER')],
+      },
+      {
+        price: 9,
+        requiredItems: [currency('666666', "Dev's Doubloon", 1)],
+        soldBy: [seller('Real Merchant', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [],
+        soldBy: [seller('Tome Librarian', 'ORDER', 'Altdorf'), seller('Dev Test Ghost', 'ORDER')],
+      },
+      {
+        price: 12,
+        requiredItems: [currency('208470', 'War Crest', 4)],
+        soldBy: [seller('Dev Test Extra', 'ORDER'), seller('Ironguard Grunna', 'ORDER', 'Karaz-a-Karak')],
+      },
+    ]);
+
+    expect(options).toHaveLength(2);
+    expect(options[0].money).toBe(0);
+    expect(options[0].components).toHaveLength(0);
+    expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Tome Librarian']);
+    expect(options[1].components[0].name).toBe('War Crest');
+    expect(options[1].vendors.map((vendor) => vendor.name)).toEqual(['Ironguard Grunna']);
+  });
+
+  it('prefers a currency-only price over money, then fewer components, then smaller counts', () => {
+    const options = normalizeVendorNodes(bloodlust);
+    expect(options.map((option) => option.money)).toEqual([0, 400_000]);
+    expect(options[0].components.map((component) => component.count)).toEqual([2]);
+    expect(compareCostOptions(
+      { money: 50_000, components: [{ id: '1', name: 'A', type: 'CURRENCY', iconUrl: '', count: 1 }], vendors: [] },
+      { money: 10_000, components: [], vendors: [] },
+    )).toBeGreaterThan(0);
+
+    const many = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [currency('1', 'Token', 5), currency('2', 'Crest', 1)],
+        soldBy: [seller('A', 'ORDER')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('3', 'Medal', 9)],
+        soldBy: [seller('B', 'ORDER')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('4', 'Gem', 2)],
+        soldBy: [seller('C', 'ORDER')],
+      },
+    ]);
+    expect(many.map((option) => option.components[0].name)).toEqual(['Gem', 'Medal', 'Token']);
+  });
+
+  it('sorts War Crest ahead of other currencies and puts trade-ins after them', () => {
+    const [option] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [
+        material('461', 'Genesis Shard of the Warrior', 1),
+        currency('492', 'Genesis Crest', 10),
+        currency('208470', 'War Crest', 3),
+      ],
+      soldBy: [seller('Count Jurbreg', 'ORDER', 'Altdorf')],
+    }]);
+    expect(option.components.map((component) => component.name)).toEqual([
+      'War Crest',
+      'Genesis Crest',
+      'Genesis Shard of the Warrior',
+    ]);
+  });
+
+  it('filters vendors to the loadout realm and names the first one with a zone', () => {
+    const options = optionsForRealm(normalizeVendorNodes(bloodlust), 'ORDER');
+    expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Rupert the Humble']);
+    expect(vendorLine(options[0])).toEqual({ name: 'Rupert the Humble', zone: 'Altdorf', more: 0 });
+    expect(options[1].vendors.map((vendor) => vendor.name)).toEqual([
+      'Helgayaga Stoneheart',
+      'Malnourished Margaret',
+    ]);
+    expect(vendorLine(options[1])).toEqual({
+      name: 'Helgayaga Stoneheart',
+      zone: 'Karaz-a-Karak Middle Deeps',
+      more: 1,
+    });
+  });
+
+  it('drops an other-realm-only price when this realm or a neutral vendor sells another way', () => {
+    const raw: RawVendorNode[] = [
+      {
+        price: 0,
+        requiredItems: [currency('1', 'Token', 1)],
+        soldBy: [seller('Destruction Only', 'DESTRUCTION', 'The Inevitable City')],
+      },
+      {
+        price: 400_000,
+        requiredItems: [currency('2', 'Soul', 1)],
+        soldBy: [
+          seller('Neutral Librarian', 'NEUTRAL', 'Altdorf'),
+          seller('Order Merchant', 'ORDER', 'Karaz-a-Karak'),
+          seller('Dest Merchant', 'DESTRUCTION', 'The Inevitable City'),
+        ],
+      },
+    ];
+    const normalized = normalizeVendorNodes(raw);
+    expect(normalized[0].money).toBe(0);
+    const forOrder = optionsForRealm(normalized, 'ORDER');
+    expect(forOrder.map((option) => option.money)).toEqual([400_000]);
+    expect(forOrder[0].vendors.map((vendor) => vendor.name)).toEqual(['Neutral Librarian', 'Order Merchant']);
+    const forDestruction = optionsForRealm(normalized, 'DESTRUCTION');
+    expect(forDestruction.map((option) => option.money)).toEqual([0, 400_000]);
+    expect(forDestruction[1].vendors.map((vendor) => vendor.name)).toEqual(['Dest Merchant', 'Neutral Librarian']);
+  });
+
+  it('keeps the other realm when nobody on this realm sells the item', () => {
+    const [option] = optionsForRealm(normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [currency('1', 'Token', 1)],
+      soldBy: [seller('Only Destruction', 'DESTRUCTION', 'The Inevitable City')],
+    }]), 'ORDER');
+    expect(option.vendors.map((vendor) => vendor.name)).toEqual(['Only Destruction']);
+  });
+
+  it('merges listings that cost the same thing and de-duplicates vendors by name', () => {
+    const [option] = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 45)],
+        soldBy: [seller('Ironguard Grunna', 'ORDER', 'Karaz-a-Karak')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 45)],
+        soldBy: [
+          seller('Ironguard Grunna', 'ORDER', 'Reikwald'),
+          seller('Second Merchant', 'ORDER', 'Altdorf'),
+        ],
+      },
+    ]);
+    expect(option.vendors).toHaveLength(2);
+    expect(option.vendors[0]).toMatchObject({
+      name: 'Ironguard Grunna',
+      zones: ['Karaz-a-Karak', 'Reikwald'],
+    });
+  });
+});
+
+describe('loadout totals', () => {
+  function option(partial: Partial<CostOption> & Pick<CostOption, 'money' | 'components'>): CostOption {
+    return { vendors: [], ...partial };
+  }
+
+  it('sums the preferred option and does not treat a missing price as zero', () => {
+    const total = aggregateLoadoutCost([
+      {
+        slotLabel: 'Boots',
+        itemId: 'boots',
+        itemName: 'Annihilator Steadkeeps',
+        error: false,
+        options: [option({ money: 0, components: [{ id: '208470', name: 'War Crest', type: 'CURRENCY', iconUrl: '/crest', count: 45 }] })],
+      },
+      {
+        slotLabel: 'Main Hand',
+        itemId: 'bloodlust',
+        itemName: 'Bloodlust',
+        error: false,
+        options: [
+          option({ money: 0, components: [{ id: '1605', name: "Sentinel Veteran's Medallion", type: 'CURRENCY', iconUrl: '/med', count: 2 }] }),
+          option({ money: 400_000, components: [{ id: '297', name: 'Sentinel Soul', type: 'CURRENCY', iconUrl: '/soul', count: 1 }] }),
+        ],
+      },
+      {
+        slotLabel: 'Jewellery 1',
+        itemId: 'chain',
+        itemName: 'Beastlord Warchain',
+        error: false,
+        options: [option({
+          money: 500_000,
+          components: [{ id: '1900', name: 'Beastlord Token', type: 'CURRENCY', iconUrl: '/tok', count: 3 }],
+        })],
+      },
+      {
+        slotLabel: 'Jewellery 2',
+        itemId: 'shard',
+        itemName: "Forebearer's Shard of the Warrior",
+        error: false,
+        options: [option({
+          money: 0,
+          components: [
+            { id: '492', name: 'Genesis Crest', type: 'CURRENCY', iconUrl: '/gen', count: 10 },
+            { id: '461', name: 'Genesis Shard of the Warrior', type: 'ACCESSORY', iconUrl: '/shard', count: 1 },
+          ],
+        })],
+      },
+      {
+        slotLabel: 'Jewellery 4',
+        itemId: 'icon',
+        itemName: 'Icon of the Assailant',
+        error: false,
+        options: [],
+      },
+      {
+        slotLabel: 'Body talisman',
+        itemId: 'tal',
+        itemName: 'Bloodrage Talisman',
+        error: false,
+        options: [],
+      },
+      {
+        slotLabel: 'Helm',
+        itemId: 'pending',
+        itemName: 'Still Loading',
+        error: false,
+        options: null,
+      },
+    ]);
+
+    expect(total.pricedCount).toBe(4);
+    expect(total.totalCount).toBe(7);
+    expect(total.pendingCount).toBe(1);
+    expect(total.money).toBe(500_000);
+    expect(total.currencies.map((stack) => [stack.name, stack.count])).toEqual([
+      ['War Crest', 45],
+      ['Genesis Crest', 10],
+      ['Beastlord Token', 3],
+      ["Sentinel Veteran's Medallion", 2],
+    ]);
+    expect(total.materials.map((stack) => stack.name)).toEqual(['Genesis Shard of the Warrior']);
+    expect(total.unpriced.map((entry) => entry.itemName)).toEqual(['Icon of the Assailant', 'Bloodrage Talisman']);
+    expect(total.alternatives).toEqual(['Bloodlust']);
+    expect(total.rows.find((row) => row.itemName === 'Still Loading')?.pending).toBe(true);
+  });
+
+  it('orders compare columns with War Crest first and bolds the lower positive price', () => {
+    const empty = aggregateLoadoutCost([]);
+    const left = aggregateLoadoutCost([
+      {
+        slotLabel: 'Helm',
+        itemId: 'a',
+        itemName: 'A',
+        error: false,
+        options: [option({
+          money: 500_000,
+          components: [
+            { id: '208470', name: 'War Crest', type: 'CURRENCY', iconUrl: '/c', count: 100 },
+            { id: '1900', name: 'Beastlord Token', type: 'CURRENCY', iconUrl: '/t', count: 3 },
+          ],
+        })],
+      },
+    ]);
+    const right = aggregateLoadoutCost([
+      {
+        slotLabel: 'Helm',
+        itemId: 'b',
+        itemName: 'B',
+        error: false,
+        options: [option({
+          money: 0,
+          components: [
+            { id: '208470', name: 'War Crest', type: 'CURRENCY', iconUrl: '/c', count: 40 },
+            { id: '492', name: 'Genesis Crest', type: 'CURRENCY', iconUrl: '/g', count: 5 },
+          ],
+        })],
+      },
+    ]);
+    expect(compareCurrencies(left, right).map((row) => row.name)).toEqual([
+      'War Crest',
+      'Genesis Crest',
+      'Beastlord Token',
+    ]);
+    expect(compareCurrencies(left, empty)[0].countB).toBe(0);
+    expect(costCompareClass(100, 40, 'A')).toBe('text-green-400');
+    expect(costCompareClass(40, 100, 'B')).toBe('font-bold text-red-300');
+    expect(costCompareClass(3, 0, 'A')).toBe('text-green-400');
+    expect(costCompareClass(0, 3, 'B')).toBe('text-gray-400');
+    expect(costCompareClass(5, 5, 'A')).toBe('text-green-400');
+  });
+});
+
+describe('realm for career', () => {
+  it('maps Order and Destruction careers', () => {
+    expect(realmForCareer(Career.IRON_BREAKER)).toBe('ORDER');
+    expect(realmForCareer(Career.WITCH_HUNTER)).toBe('ORDER');
+    expect(realmForCareer(Career.ARCHMAGE)).toBe('ORDER');
+    expect(realmForCareer(Career.CHOPPA)).toBe('DESTRUCTION');
+    expect(realmForCareer(Career.SORCERER)).toBe('DESTRUCTION');
+    expect(realmForCareer(null)).toBeNull();
+  });
+});
+
+describe('item cost requests', () => {
+  beforeEach(() => {
+    resetItemCostsForTests();
+  });
+
+  it('dedupes a turn into one flush and does not refetch a cached id', async () => {
+    const calls: string[][] = [];
+    setItemCostFetcher(async (ids) => {
+      calls.push([...ids]);
+      return ids.map((id) => ({ id, nodes: [] }));
+    });
+    await Promise.all([
+      ensureCosts(['a', 'b']),
+      ensureCosts(['b', 'c']),
+    ]);
+    expect(calls).toEqual([['a', 'b', 'c']]);
+    await ensureCosts(['a', 'c']);
+    expect(calls).toHaveLength(1);
+    expect(useItemCostStore.getState().byId.a.status).toBe('ready');
+  });
+
+  it('requests parallel chunks of 15', async () => {
+    const calls: string[][] = [];
+    setItemCostFetcher(async (ids) => {
+      calls.push([...ids]);
+      return ids.map((id) => ({ id, nodes: [] }));
+    });
+    const ids = Array.from({ length: 16 }, (_, index) => String(index + 1));
+    await ensureCosts(ids);
+    expect(calls.map((chunk) => chunk.length).sort((a, b) => a - b)).toEqual([1, 15]);
+    expect(calls.flat().sort()).toEqual([...ids].sort());
+  });
+
+  it('publishes a failed price without caching it, then retries after the backoff', async () => {
+    const now = 1_700_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    let calls = 0;
+    setItemCostFetcher(async (ids) => {
+      calls += 1;
+      if (calls === 1) throw new Error('vendor query failed');
+      return ids.map((id) => ({ id, nodes: [] }));
+    });
+    try {
+      await ensureCosts(['missing']);
+      expect(useItemCostStore.getState().byId.missing).toEqual({ status: 'error', options: [] });
+      await ensureCosts(['missing']);
+      expect(calls).toBe(1);
+      clock.mockReturnValue(now + COST_ERROR_RETRY_MS);
+      await ensureCosts(['missing']);
+      expect(calls).toBe(2);
+      expect(useItemCostStore.getState().byId.missing.status).toBe('ready');
+    } finally {
+      clock.mockRestore();
+    }
+    const total = aggregateLoadoutCost([{
+      slotLabel: 'Helm',
+      itemId: 'missing',
+      itemName: 'Missing',
+      error: true,
+      options: [],
+    }]);
+    expect(total.pricedCount).toBe(0);
+    expect(total.unpriced).toHaveLength(0);
+    expect(total.unavailable.map((entry) => entry.itemName)).toEqual(['Missing']);
+  });
+
+  it('flags a vendor page that stopped before totalCount', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(vendorPageTruncated('434096', 8, 6)).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 soldByVendors listed 8 rows; kept 6.');
+      expect(vendorPageTruncated('434096', 6, 6)).toBe(false);
+      expect(vendorPageTruncated('434096', null, 1)).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+    setItemCostFetcher(async () => [{ id: '434096', nodes: [], truncated: true }]);
+    await ensureCosts(['434096']);
+    expect(useItemCostStore.getState().byId['434096'].truncated).toBe(true);
+  });
+});

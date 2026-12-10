@@ -6,6 +6,7 @@ const RenownPanel = React.lazy(() => import('./RenownPanel'));
 import { loadoutService } from '../../services/loadout/loadoutService';
 import { EquipSlot, Loadout } from '../../types';
 import { useLoadoutStore } from '../../hooks/useLoadoutStore';
+import LoadoutCostPanel from './LoadoutCostPanel';
 const LoadoutSummaryModal = React.lazy(() => import('../summary/LoadoutSummaryModal'));
 
 export default function DualEquipmentLayout() {
@@ -198,6 +199,7 @@ export default function DualEquipmentLayout() {
             ) : (
               <EquipmentPanel side={label} selectedCareer={side?.career || ''} loadoutId={side?.id || null} iconOnly hideHeading compact />
             )}
+            <LoadoutCostPanel loadoutId={side?.id || null} />
           </div>
         </div>
       </div>
