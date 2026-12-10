@@ -5,6 +5,8 @@ export interface ItemCostRecord {
   status: 'ready' | 'error';
   /** Normalized options before realm filtering. Empty means the item is not sold by a vendor. */
   options: CostOption[];
+  /** The vendor page stopped before soldByVendors.totalCount. Prices may be incomplete. */
+  truncated?: boolean;
 }
 
 interface ItemCostState {
