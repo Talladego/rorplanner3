@@ -15,7 +15,7 @@ import {
   type RawVendorNode,
 } from '../services/loadout/itemCosts';
 import { formatMoneyLabel, moneyCoins, splitMoney } from '../utils/money';
-import { COST_ERROR_RETRY_MS, realmForCareer } from '../constants/costRules';
+import { COST_ERROR_RETRY_MS, iconUrlForCostItem, realmForCareer } from '../constants/costRules';
 import { Career } from '../types';
 import { useItemCostStore } from '../store/itemCost/itemCostStore';
 
@@ -147,6 +147,25 @@ describe('vendor cost normalization', () => {
       },
     ]);
     expect(many.map((option) => option.components[0].name)).toEqual(['Gem', 'Medal', 'Token']);
+  });
+
+  it('uses the yellow War Emblem coin and leaves other icons on the armory', () => {
+    const [option] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [
+        currency('19457', 'War Emblem', 2, 'https://armory.returnofreckoning.com/item/11154'),
+        currency('208470', 'War Crest', 1, 'https://armory.returnofreckoning.com/item/8457'),
+      ],
+      soldBy: [seller('Ironguard Grunna', 'ORDER', 'Karaz-a-Karak')],
+    }]);
+    const emblem = option.components.find((component) => component.id === '19457');
+    const crest = option.components.find((component) => component.id === '208470');
+    expect(emblem?.iconUrl).toBe('https://assets.warol.net/live/icons/25034.png');
+    expect(crest?.iconUrl).toBe('https://armory.returnofreckoning.com/item/8457');
+    expect(iconUrlForCostItem('19457', 'https://armory.returnofreckoning.com/item/11154'))
+      .toBe('https://assets.warol.net/live/icons/25034.png');
+    expect(iconUrlForCostItem('208470', 'https://armory.returnofreckoning.com/item/8457'))
+      .toBe('https://armory.returnofreckoning.com/item/8457');
   });
 
   it('sorts War Crest ahead of other currencies and puts trade-ins after them', () => {
