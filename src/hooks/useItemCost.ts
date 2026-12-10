@@ -44,7 +44,10 @@ export function useLoadoutCost(loadoutId: string | null | undefined): {
       const record = byId[entry.itemId];
       if (!record) return { ...entry, options: null, error: false };
       if (record.status === 'error') return { ...entry, options: [], error: true };
-      const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, loadout?.career ?? null);
+      const sources = rewardLines(record.quests ?? [], record.chapters ?? [], realm, loadout?.career ?? null, {
+        quests: record.questTotal,
+        chapters: record.chapterTotal,
+      });
       return {
         ...entry,
         options: optionsForRealm(record.options, realm),

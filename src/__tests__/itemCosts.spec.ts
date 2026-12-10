@@ -457,10 +457,23 @@ describe('quest and influence sources', () => {
     expect(influence.name).toContain('(Destruction)');
   });
 
-  it('keeps an other-realm quest when nothing matches this realm', () => {
+  it('keeps this realm when the career filter removes every quest, and hides other realms', () => {
+    const lines = rewardLines(quests, [], 'ORDER', Career.CHOPPA);
+    expect(lines.map((line) => line.name)).toEqual(['Every Last Scrap']);
+    expect(lines[0].more).toBe(1);
+    expect(lines[0].name).not.toBe('Lifting Spirits');
+  });
+
+  it('shows no quest line when every quest belongs to the other realm', () => {
     const onlyDestruction = quests.filter((quest) => quest.name === 'Lifting Spirits');
-    const [quest] = rewardLines(onlyDestruction, [], 'ORDER', Career.IRON_BREAKER);
-    expect(quest.name).toBe('Lifting Spirits');
+    expect(rewardLines(onlyDestruction, [], 'ORDER', Career.IRON_BREAKER)).toEqual([]);
+  });
+
+  it('counts quests past the fetched page with totalCount', () => {
+    const [line] = rewardLines(quests.filter((quest) => quest.name === 'Every Last Scrap'), [], 'ORDER', Career.IRON_BREAKER, { quests: 6 });
+    expect(line.more).toBe(5);
+    const [chapter] = rewardLines([], chapters.filter((entry) => entry.name.includes('(Order)')), 'ORDER', null, { chapters: 7 });
+    expect(chapter.more).toBe(6);
   });
 
   it('returns no lines when the item has no quest or chapter', () => {
@@ -571,6 +584,10 @@ describe('item cost requests', () => {
       expect(warn).toHaveBeenCalledWith('Item 434096 soldByVendors listed 8 rows; kept 6.');
       expect(vendorPageTruncated('434096', 6, 6)).toBe(false);
       expect(vendorPageTruncated('434096', null, 1)).toBe(false);
+      expect(vendorPageTruncated('434096', 6, 4, 'rewardedFromQuests')).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 rewardedFromQuests listed 6 rows; kept 4.');
+      expect(vendorPageTruncated('434096', 5, 4, 'rewardedFromChapters')).toBe(true);
+      expect(warn).toHaveBeenCalledWith('Item 434096 rewardedFromChapters listed 5 rows; kept 4.');
     } finally {
       warn.mockRestore();
     }
