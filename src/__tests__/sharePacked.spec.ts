@@ -507,6 +507,40 @@ describe('packed share links', () => {
     expect(decoded?.a?.items.MAIN_HAND?.talismans[0]?.id).toBe('007');
   });
 
+  it('decodes Beastlord piece ids from a legacy link, including one the catalog no longer returns', () => {
+    // Frozen a.* link. 1925/1901/2021 are Beastlord Greathelm, Klad, and Warchain.
+    // 999001 is not in the live catalog; the decoder still keeps the id.
+    const legacy = [
+      'a.c=0', 'a.l=40', 'a.r=80',
+      'a.i.hm=1925', 'a.i.bd=1901', 'a.i.j1=2021', 'a.t.j1.0=193',
+      'a.i.bt=999001', 'a.t.bt.0=907280',
+      's=1',
+    ].join('&');
+    const decoded = withParams(legacy, () => urlService.decodeCompareShare());
+    expect(decoded?.a?.career).toBe(Career.IRON_BREAKER);
+    expect(decoded?.a?.level).toBe(40);
+    expect(decoded?.a?.renownRank).toBe(80);
+    expect(decoded?.a?.items.HELM?.item?.id).toBe('1925');
+    expect(decoded?.a?.items.BODY?.item?.id).toBe('1901');
+    expect(decoded?.a?.items.JEWELLERY1?.item?.id).toBe('2021');
+    expect(decoded?.a?.items.JEWELLERY1?.talismans[0]?.id).toBe('193');
+    expect(decoded?.a?.items.BOOTS?.item?.id).toBe('999001');
+    expect(decoded?.a?.items.BOOTS?.talismans[0]?.id).toBe('907280');
+
+    const items = blankItems();
+    put(items, EquipSlot.HELM, '1925');
+    put(items, EquipSlot.BODY, '1901');
+    put(items, EquipSlot.JEWELLERY1, '2021', ['193']);
+    put(items, EquipSlot.BOOTS, '999001', ['907280']);
+    const packed = withParams(
+      shareQuery(makeLoadout({ career: Career.IRON_BREAKER, items }), null),
+      () => urlService.decodeCompareShare(),
+    );
+    expect(packed?.a?.items.HELM?.item?.id).toBe('1925');
+    expect(packed?.a?.items.BOOTS?.item?.id).toBe('999001');
+    expect(packed?.a?.items.BOOTS?.talismans[0]?.id).toBe('907280');
+  });
+
   it('rejects trailing bytes after the packed payload', () => {
     const qs = shareQuery(makeLoadout({ career: Career.SLAYER }), null);
     const p = new URLSearchParams(qs).get('p') ?? '';

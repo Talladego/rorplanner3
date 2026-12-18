@@ -73,6 +73,7 @@ function VendorLine({ option }: { option: CostOption }) {
   return (
     <div className="cost-vendor">
       Sold by <b>{line.name}</b>
+      {line.title ? `, ${line.title}` : ''}
       {line.zone ? ` · ${line.zone}` : ''}
       {line.more > 0 && <span>{` +${line.more} more`}</span>}
     </div>

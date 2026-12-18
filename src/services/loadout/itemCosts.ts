@@ -10,6 +10,7 @@ import {
   type CostRealm,
 } from '../../constants/costRules';
 import { EquipSlot, type Career, type Loadout } from '../../types';
+import { formatVendorTitle } from '../../utils/formatters';
 import { useItemCostStore, type ItemCostRecord } from '../../store/itemCost/itemCostStore';
 
 export interface RawVendorNode {
@@ -26,6 +27,8 @@ export interface RawVendorNode {
   readonly soldBy?: ReadonlyArray<{
     readonly name?: string | null;
     readonly realm?: string | null;
+    /** Plain display string. The live schema no longer uses the CreatureTitle enum. */
+    readonly title?: string | null;
     readonly spawns?: ReadonlyArray<{
       readonly zone?: { readonly name?: string | null } | null;
     } | null> | null;
@@ -44,6 +47,8 @@ export interface CostVendor {
   name: string;
   realm: string | null;
   zones: string[];
+  /** Display title, already formatted. Null when the creature has none. */
+  title?: string | null;
 }
 
 /** One distinct way to buy an item. Options are sorted with the preferred buy first. */
@@ -289,15 +294,17 @@ function readVendors(node: RawVendorNode): CostVendor[] {
       const zone = spawn?.zone?.name?.trim();
       if (zone && !zones.includes(zone)) zones.push(zone);
     }
+    const title = formatVendorTitle(seller?.title);
     const existing = byName.get(name);
     if (!existing) {
-      byName.set(name, { name, realm: seller?.realm ?? null, zones });
+      byName.set(name, { name, realm: seller?.realm ?? null, zones, title });
       continue;
     }
     for (const zone of zones) {
       if (!existing.zones.includes(zone)) existing.zones.push(zone);
     }
     if (!existing.realm && seller?.realm) existing.realm = seller.realm;
+    if (!existing.title && title) existing.title = title;
   }
   return [...byName.values()].sort(vendorSort);
 }
@@ -337,6 +344,7 @@ export function normalizeVendorNodes(nodes: readonly RawVendorNode[] | null | un
         for (const zone of vendor.zones) {
           if (!prior.zones.includes(zone)) prior.zones.push(zone);
         }
+        if (!prior.title && vendor.title) prior.title = vendor.title;
         continue;
       }
       seen.add(vendor.name);
@@ -564,6 +572,7 @@ export function rewardLines(
 
 export interface VendorLine {
   name: string;
+  title: string | null;
   zone: string | null;
   more: number;
 }
@@ -575,6 +584,7 @@ export function vendorLine(option: CostOption): VendorLine | null {
   const zone = first.zones.slice(0, 2).join(', ');
   return {
     name: first.name,
+    title: formatVendorTitle(first.title),
     zone: zone || null,
     more: Math.max(0, option.vendors.length - 1),
   };

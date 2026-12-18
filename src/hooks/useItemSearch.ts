@@ -6,6 +6,7 @@ import { GetPocketItemsDocument, GetTalismansDocument, type GetPocketItemsQueryV
 import { useLazyQuery } from '@apollo/client/react';
 
 import { DEFAULT_PAGE_SIZE } from '../constants/ui';
+import { withStatsFilter } from '../services/loadout/filters';
 
 export interface PageData {
   items: Item[];
@@ -84,14 +85,13 @@ export function useItemSearch({
           after: isBackwards ? undefined : after,
           last: isBackwards ? pageSize : undefined,
           before: isBackwards ? beforeCursor : undefined,
-          hasStats: stats && stats.length ? stats : undefined,
-          where: {
+          where: withStatsFilter({
             type: { eq: 'ENHANCEMENT' },
             levelRequirement: { lte: holdingItemLevelReq! },
             name: { contains: filter || '' },
             // Talismans are enhancements and are not filtered by gear equip slot
             ...(rarities && rarities.length ? { rarity: { in: rarities } } : {}),
-          } as any,
+          }, stats) as GetTalismansQueryVariables['where'],
         };
   const { data } = await runTalismanQuery({ variables: vars });
         // Drop stale responses
@@ -113,9 +113,8 @@ export function useItemSearch({
             after: isBackwards ? undefined : after,
           last: isBackwards ? pageSize : undefined,
           before: isBackwards ? beforeCursor : undefined,
-          hasStats: stats && stats.length ? stats : undefined,
           usableByCareer: careerParam,
-          where: {
+          where: withStatsFilter({
             levelRequirement: { lte: effectiveLevel },
             renownRankRequirement: { lte: effectiveRenown },
             name: { contains: filter || '' },
@@ -135,7 +134,7 @@ export function useItemSearch({
                     ? { in: [slot, EquipSlot.JEWELLERY1] }
                     : { eq: slot },
             ...(rarities && rarities.length ? { rarity: { in: rarities } } : {}),
-          } as any,
+          }, stats) as GetPocketItemsQueryVariables['where'],
         };
   const { data } = await runPocketQuery({ variables: vars });
         if (reqId !== requestSeqRef.current) return;

@@ -52,6 +52,28 @@ describe('tooltip cost section', () => {
     expect(screen.queryByText('Destruction Quartermaster')).not.toBeInTheDocument();
   });
 
+  it('shows a plain vendor title without splitting it into letters', () => {
+    seedItemCostsForTests({
+      helm: {
+        status: 'ready',
+        options: [option({
+          money: 0,
+          components: [],
+          vendors: [{
+            name: 'Ironguard Grunna',
+            realm: 'ORDER',
+            zones: ['Karaz-a-Karak'],
+            title: 'Annihilator Armor Quartermaster',
+          }],
+        })],
+      },
+    });
+    render(<CostBlock itemId="helm" realm="ORDER" />);
+    expect(screen.getByText('Ironguard Grunna')).toBeInTheDocument();
+    expect(screen.getByText(/Annihilator Armor Quartermaster/)).toBeInTheDocument();
+    expect(screen.queryByText(/A n n i h i l a t o r/)).not.toBeInTheDocument();
+  });
+
   it('numbers alternatives and marks the option counted in the total', () => {
     seedItemCostsForTests({
       bloodlust: {
