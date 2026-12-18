@@ -1,7 +1,6 @@
-query GetPocketItems($first: Int, $after: String, $last: Int, $before: String, $hasStats: [Stat!], $usableByCareer: Career, $where: ItemFilterInput) {
+query GetPocketItems($first: Int, $after: String, $last: Int, $before: String, $usableByCareer: Career, $where: ItemFilterInput) {
   items(
     where: $where,
-    hasStats: $hasStats,
     usableByCareer: $usableByCareer,
     first: $first,
     after: $after,

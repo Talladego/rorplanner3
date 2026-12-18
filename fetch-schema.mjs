@@ -3,7 +3,8 @@
  *
  * The server currently advertises __SearchResult and __SchemaDefinition.
  * Names starting with "__" are reserved, so those types are removed before
- * the schema is printed. Re-run with `npm run schema:fetch`, then `npm run codegen`.
+ * the schema is printed. The endpoint requires a User-Agent header.
+ * Re-run with `npm run schema:fetch`, then `npm run codegen`.
  */
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -24,7 +25,12 @@ const query = getIntrospectionQuery({
 
 const response = await fetch(ENDPOINT, {
   method: 'POST',
-  headers: { 'content-type': 'application/json', accept: 'application/json' },
+  headers: {
+    'content-type': 'application/json',
+    accept: 'application/json',
+    // The live endpoint rejects clients that omit a User-Agent.
+    'user-agent': 'rorplanner3-schema-refresh',
+  },
   body: JSON.stringify({ query }),
 });
 if (!response.ok) {

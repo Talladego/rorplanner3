@@ -301,6 +301,8 @@ class UrlService {
 	 * A two-handed main hand makes the following off-hand write a no-op, so a link
 	 * that contains both keeps the weapon and drops the off-hand and its talismans.
 	 * Completion order of the fetches must not decide which hand survives.
+	 * A piece the API no longer returns (or a fetch that fails) is skipped so the
+	 * rest of the link still loads. Its talismans are not attached to an empty slot.
 	 */
 	private async applySharedItems(
 		loadoutId: string,
@@ -312,12 +314,20 @@ class UrlService {
 		const rank = new Map(this.SHARE_SLOT_ORDER.map((slot, index) => [slot, index]));
 		rows.sort((a, b) => (rank.get(a.slot) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.slot) ?? Number.MAX_SAFE_INTEGER));
 
+		const loadPiece = async (id: string | null) => {
+			if (!id) return null;
+			try {
+				return await loadoutService.getItemWithDetails(id);
+			} catch (error) {
+				console.warn(`Skipping shared item ${id}; it could not be loaded.`, error);
+				return null;
+			}
+		};
+
 		const fetched = await Promise.all(rows.map(async (row) => {
 			const requestedId = row.data.item?.id ?? null;
-			const item = requestedId ? await loadoutService.getItemWithDetails(requestedId) : null;
-			const talismans = await Promise.all(row.data.talismans.map(async (t) => (
-				t?.id ? await loadoutService.getItemWithDetails(t.id) : null
-			)));
+			const item = await loadPiece(requestedId);
+			const talismans = await Promise.all(row.data.talismans.map(async (t) => loadPiece(t?.id ?? null)));
 			return { slot: row.slot, requestedId, item, talismans };
 		}));
 
@@ -339,6 +349,8 @@ class UrlService {
 				const placedId = loadoutStoreAdapter.getLoadouts().find(l => l.id === loadoutId)?.items[row.slot]?.item?.id ?? null;
 				// Refused hand writes leave the previous item (or empty). Don't attach the new talismans.
 				if (placedId !== (row.item?.id ?? null)) continue;
+				// The id was in the link, but the piece is gone. Leave the slot empty.
+				if (!row.item) continue;
 			}
 			for (let idx = 0; idx < row.talismans.length; idx++) {
 				const tal = row.talismans[idx];
