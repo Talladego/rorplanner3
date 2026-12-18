@@ -290,6 +290,36 @@ describe('share link two-hand and off-hand', () => {
     expect(loaded?.items[EquipSlot.OFF_HAND]?.talismans ?? []).toEqual([]);
   });
 
+  it('loads the rest of a share link when a Beastlord piece is missing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(loadoutService, 'getItemWithDetails').mockImplementation(async (id: string) => {
+      if (id === '999001') throw new Error('Item 999001 not found');
+      if (id === '907280') return makeItem({ id: '907280', slot: EquipSlot.NONE, type: ItemType.ENHANCEMENT });
+      if (id === '1925') return makeItem({ id: '1925', name: 'Beastlord Greathelm', slot: EquipSlot.HELM, type: ItemType.HEAVY_ARMOR });
+      if (id === '1901') return makeItem({ id: '1901', name: 'Beastlord Klad', slot: EquipSlot.BODY, type: ItemType.HEAVY_ARMOR });
+      if (id === '2021') return makeItem({ id: '2021', name: 'Beastlord Warchain', slot: EquipSlot.JEWELLERY1, type: ItemType.ACCESSORY });
+      if (id === '193') return makeItem({ id: '193', slot: EquipSlot.NONE, type: ItemType.ENHANCEMENT });
+      return null;
+    });
+    const legacy = [
+      'a.c=0', 'a.l=40', 'a.r=80',
+      'a.i.hm=1925', 'a.i.bd=1901', 'a.i.j1=2021', 'a.t.j1.0=193',
+      'a.i.bt=999001', 'a.t.bt.0=907280',
+    ].join('&');
+    urlService.getSearchParams = () => new URLSearchParams(legacy);
+    await expect(urlService.handleCompareFromUrl()).resolves.toBeUndefined();
+    const loaded = loadoutStoreAdapter.getLoadoutForSide('A');
+    expect(loaded?.career).toBe(Career.IRON_BREAKER);
+    expect(loaded?.items[EquipSlot.HELM]?.item?.id).toBe('1925');
+    expect(loaded?.items[EquipSlot.BODY]?.item?.id).toBe('1901');
+    expect(loaded?.items[EquipSlot.JEWELLERY1]?.item?.id).toBe('2021');
+    expect(loaded?.items[EquipSlot.JEWELLERY1]?.talismans?.[0]?.id).toBe('193');
+    expect(loaded?.items[EquipSlot.BOOTS]?.item ?? null).toBeNull();
+    expect(loaded?.items[EquipSlot.BOOTS]?.talismans ?? []).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('loads a one-handed main hand and an off-hand from a share link', async () => {
     vi.spyOn(loadoutService, 'getItemWithDetails').mockImplementation(async (id: string) => {
       if (id === '1h') return makeItem({ id: '1h', slot: EquipSlot.MAIN_HAND, type: ItemType.SWORD, twoHanded: false });

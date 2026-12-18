@@ -62,14 +62,14 @@ interface ListKeyVars {
   after?: string | null;
   last?: number;
   before?: string | null;
-  hasStats?: unknown;
   usableByCareer?: unknown;
   where?: unknown;
 }
 
 export function makeListKey(prefix: 'items' | 'talismans', vars: Record<string, unknown>): ListKey {
-  const { first, after, last, before, hasStats, usableByCareer, where } = vars as ListKeyVars;
-  return `${prefix}|f:${first ?? ''}|a:${after ?? ''}|l:${last ?? ''}|b:${before ?? ''}|s:${JSON.stringify(hasStats ?? [])}|c:${String(usableByCareer ?? '')}|w:${JSON.stringify(where ?? {})}`;
+  const { first, after, last, before, usableByCareer, where } = vars as ListKeyVars;
+  // Stat filters are part of `where` (`stats` / `and`), so they change this key with it.
+  return `${prefix}|f:${first ?? ''}|a:${after ?? ''}|l:${last ?? ''}|b:${before ?? ''}|c:${String(usableByCareer ?? '')}|w:${JSON.stringify(where ?? {})}`;
 }
 
 export function getFromListCache(key: ListKey): ListValue | undefined {

@@ -68,7 +68,7 @@ const { data, loading } = useGetCharactersQuery({ variables: { name } });
 
 ## Refreshing the schema
 
-`src/lib/schema.graphql` is the printed SDL of https://production-api.waremu.com/graphql/, fetched by introspection (`npm run schema:fetch`). The live schema currently exposes `__SearchResult` and `__SchemaDefinition`; double-underscore names are reserved, so the script drops those types before printing and checks that the result still parses. After a refresh, run `npm run codegen` and commit both the SDL and `src/generated/graphql.ts`.
+`src/lib/schema.graphql` is the printed SDL of https://production-api.waremu.com/graphql/, fetched by introspection (`npm run schema:fetch`). The request sends a User-Agent header, which the endpoint requires. The live schema currently exposes `__SearchResult` and `__SchemaDefinition`; double-underscore names are reserved, so the script drops those types before printing and checks that the result still parses. After a refresh, run `npm run codegen` and commit both the SDL and `src/generated/graphql.ts`.
 
 ## Incremental Adoption
 - Phase 1: Generate types; keep runtime logic unchanged. (done)

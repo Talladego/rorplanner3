@@ -21,10 +21,16 @@ import { COST_ERROR_RETRY_MS, iconUrlForCostItem, realmForCareer } from '../cons
 import { Career } from '../types';
 import { useItemCostStore } from '../store/itemCost/itemCostStore';
 
-function seller(name: string, realm: string | null, zone?: string): NonNullable<RawVendorNode['soldBy']>[number] {
+function seller(
+  name: string,
+  realm: string | null,
+  zone?: string,
+  title?: string | null,
+): NonNullable<RawVendorNode['soldBy']>[number] {
   return {
     name,
     realm,
+    title,
     spawns: zone ? [{ zone: { name: zone } }] : [],
   };
 }
@@ -190,16 +196,43 @@ describe('vendor cost normalization', () => {
   it('filters vendors to the loadout realm and names the first one with a zone', () => {
     const options = optionsForRealm(normalizeVendorNodes(bloodlust), 'ORDER');
     expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Rupert the Humble']);
-    expect(vendorLine(options[0])).toEqual({ name: 'Rupert the Humble', zone: 'Altdorf', more: 0 });
+    expect(vendorLine(options[0])).toEqual({ name: 'Rupert the Humble', title: null, zone: 'Altdorf', more: 0 });
     expect(options[1].vendors.map((vendor) => vendor.name)).toEqual([
       'Helgayaga Stoneheart',
       'Malnourished Margaret',
     ]);
     expect(vendorLine(options[1])).toEqual({
       name: 'Helgayaga Stoneheart',
+      title: null,
       zone: 'Karaz-a-Karak Middle Deeps',
       more: 1,
     });
+  });
+
+  it('keeps a plain soldBy title and title-cases a leftover enum token', () => {
+    const [option] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [],
+      soldBy: [
+        seller('Ironguard Grunna', 'ORDER', 'Karaz-a-Karak', 'Annihilator Armor Quartermaster'),
+        seller('Ironguard Grunna', 'ORDER', 'Altdorf', 'WEAPON_MERCHANT'),
+      ],
+    }]);
+    expect(option.vendors[0].title).toBe('Annihilator Armor Quartermaster');
+    expect(vendorLine(option)).toEqual({
+      name: 'Ironguard Grunna',
+      title: 'Annihilator Armor Quartermaster',
+      zone: 'Karaz-a-Karak, Altdorf',
+      more: 0,
+    });
+
+    const [legacy] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [],
+      soldBy: [seller('Rupert the Humble', 'ORDER', 'Altdorf', '  WEAPON_MERCHANT  ')],
+    }]);
+    expect(legacy.vendors[0].title).toBe('Weapon Merchant');
+    expect(vendorLine(legacy)?.title).toBe('Weapon Merchant');
   });
 
   it('drops an other-realm-only price when this realm or a neutral vendor sells another way', () => {
