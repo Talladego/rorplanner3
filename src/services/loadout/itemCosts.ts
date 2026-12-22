@@ -244,11 +244,37 @@ function compareComponentKeys(a: CostComponent, b: CostComponent): number {
   return 0;
 }
 
+/** A 0-coin listing with no required items. Real prices rank ahead of these. */
+function isEmptyPlaceholder(option: CostOption): boolean {
+  return option.money <= 0 && option.components.length === 0;
+}
+
+/** True when the option asks for a non-currency item, such as an Aged armor piece. */
+function requiresTradeIn(option: CostOption): boolean {
+  return option.components.some((component) => component.type !== 'CURRENCY');
+}
+
+function requiresWarCrest(option: CostOption): boolean {
+  return option.components.some((component) => component.name === WAR_CREST_NAME);
+}
+
 /**
- * Currency-only beats any option that costs coin. Then fewer components,
- * then a smaller total count. Ties keep the API's order (stable sort).
+ * Preferred buy for the loadout total:
+ * priced options before empty 0-coin placeholders, pure currency before a
+ * trade-in, War Crest before other currencies, currency-only before coin,
+ * then fewer components, then a smaller total count.
+ * Ties keep the API's order (stable sort).
  */
 export function compareCostOptions(a: CostOption, b: CostOption): number {
+  const aEmpty = isEmptyPlaceholder(a) ? 1 : 0;
+  const bEmpty = isEmptyPlaceholder(b) ? 1 : 0;
+  if (aEmpty !== bEmpty) return aEmpty - bEmpty;
+  const aTrade = requiresTradeIn(a) ? 1 : 0;
+  const bTrade = requiresTradeIn(b) ? 1 : 0;
+  if (aTrade !== bTrade) return aTrade - bTrade;
+  const aCrest = requiresWarCrest(a) ? 0 : 1;
+  const bCrest = requiresWarCrest(b) ? 0 : 1;
+  if (aCrest !== bCrest) return aCrest - bCrest;
   const aMoney = a.money > 0 ? 1 : 0;
   const bMoney = b.money > 0 ? 1 : 0;
   if (aMoney !== bMoney) return aMoney - bMoney;
