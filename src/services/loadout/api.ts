@@ -14,6 +14,7 @@ import {
   type GetItemQuery,
 } from '../../generated/graphql';
 import { makeListKey, getFromListCache, setInListCache, warmIconCacheFromConnection, adaptItemsConnection } from './cache';
+import { withStatsFilter } from './filters';
 
 /**
  * Search for characters by name.
@@ -50,7 +51,6 @@ export async function getItemsForSlotApi(
   const variables: any = {
     first: limit,
     after: after || undefined,
-    hasStats,
     usableByCareer: career,
   };
 
@@ -107,7 +107,7 @@ export async function getItemsForSlotApi(
     where.rarity = { in: hasRarities };
   }
 
-  variables.where = where;
+  variables.where = withStatsFilter(where, hasStats);
   if (career) variables.usableByCareer = career;
 
   const key = makeListKey('items', variables);
@@ -159,8 +159,6 @@ export async function getTalismansForSlotApi(
     delete variables.after;
   }
 
-  if (hasStats && hasStats.length > 0) variables.hasStats = hasStats;
-
   const where: any = {
     type: { eq: 'ENHANCEMENT' },
     levelRequirement: { lte: levelRequirement },
@@ -174,7 +172,7 @@ export async function getTalismansForSlotApi(
   }
 
   if (hasRarities && hasRarities.length > 0) where.rarity = { in: hasRarities };
-  variables.where = where;
+  variables.where = withStatsFilter(where, hasStats);
 
   const key = makeListKey('talismans', variables);
   const cached = getFromListCache(key);
@@ -228,8 +226,6 @@ export async function getTalismansForItemLevelApi(
     delete variables.after;
   }
 
-  if (hasStats && hasStats.length > 0) variables.hasStats = hasStats;
-
   const where: any = {
     type: { eq: 'ENHANCEMENT' },
     levelRequirement: { lte: holdingLevelRequirement },
@@ -237,7 +233,7 @@ export async function getTalismansForItemLevelApi(
   };
 
   if (hasRarities && hasRarities.length > 0) where.rarity = { in: hasRarities };
-  variables.where = where;
+  variables.where = withStatsFilter(where, hasStats);
 
   const key = makeListKey('talismans', variables);
   const cached = getFromListCache(key);

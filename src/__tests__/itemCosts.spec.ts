@@ -21,10 +21,16 @@ import { COST_ERROR_RETRY_MS, iconUrlForCostItem, realmForCareer } from '../cons
 import { Career } from '../types';
 import { useItemCostStore } from '../store/itemCost/itemCostStore';
 
-function seller(name: string, realm: string | null, zone?: string): NonNullable<RawVendorNode['soldBy']>[number] {
+function seller(
+  name: string,
+  realm: string | null,
+  zone?: string,
+  title?: string | null,
+): NonNullable<RawVendorNode['soldBy']>[number] {
   return {
     name,
     realm,
+    title,
     spawns: zone ? [{ zone: { name: zone } }] : [],
   };
 }
@@ -115,11 +121,78 @@ describe('vendor cost normalization', () => {
     ]);
 
     expect(options).toHaveLength(2);
-    expect(options[0].money).toBe(0);
-    expect(options[0].components).toHaveLength(0);
-    expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Tome Librarian']);
-    expect(options[1].components[0].name).toBe('War Crest');
-    expect(options[1].vendors.map((vendor) => vendor.name)).toEqual(['Ironguard Grunna']);
+    expect(options[0].components[0].name).toBe('War Crest');
+    expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Ironguard Grunna']);
+    expect(options[1].money).toBe(0);
+    expect(options[1].components).toHaveLength(0);
+    expect(options[1].vendors.map((vendor) => vendor.name)).toEqual(['Tome Librarian']);
+  });
+
+  it('ranks War Crest above an Aged armor trade-in and keeps the trade-in as an alternate', () => {
+    const options = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [material('435116', 'Aged Warlord Greathelm', 1)],
+        soldBy: [seller('Grim Rhyn-Maraz', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 1500)],
+        soldBy: [seller('Grim Rhyn-Maraz', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [material('436492', 'Aged Monarch Greathelm of the Unstoppable', 1)],
+        soldBy: [seller('Valenor', 'ORDER', 'Altdorf')],
+      },
+    ]);
+
+    expect(options).toHaveLength(3);
+    expect(options[0].components.map((component) => [component.name, component.count])).toEqual([
+      ['War Crest', 1500],
+    ]);
+    expect(options.slice(1).map((option) => option.components[0].name)).toEqual([
+      'Aged Warlord Greathelm',
+      'Aged Monarch Greathelm of the Unstoppable',
+    ]);
+    expect(compareCostOptions(options[0], options[1])).toBeLessThan(0);
+  });
+
+  it('does not let an empty vendor listing outrank a War Crest price', () => {
+    const invader = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [],
+        soldBy: [],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 500)],
+        soldBy: [seller('Solveig Kvinn-Zul', 'ORDER', 'Altdorf')],
+      },
+    ]);
+    expect(invader).toHaveLength(1);
+    expect(invader[0].components.map((component) => [component.name, component.count])).toEqual([
+      ['War Crest', 500],
+    ]);
+
+    const withPlaceholderSeller = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [],
+        soldBy: [seller('Placeholder Quartermaster', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 500)],
+        soldBy: [seller('Solveig Kvinn-Zul', 'ORDER', 'Altdorf')],
+      },
+    ]);
+    expect(withPlaceholderSeller).toHaveLength(2);
+    expect(withPlaceholderSeller[0].components[0].name).toBe('War Crest');
+    expect(withPlaceholderSeller[0].components[0].count).toBe(500);
+    expect(withPlaceholderSeller[1].components).toHaveLength(0);
+    expect(withPlaceholderSeller[1].vendors.map((vendor) => vendor.name)).toEqual(['Placeholder Quartermaster']);
   });
 
   it('prefers a currency-only price over money, then fewer components, then smaller counts', () => {
@@ -190,16 +263,43 @@ describe('vendor cost normalization', () => {
   it('filters vendors to the loadout realm and names the first one with a zone', () => {
     const options = optionsForRealm(normalizeVendorNodes(bloodlust), 'ORDER');
     expect(options[0].vendors.map((vendor) => vendor.name)).toEqual(['Rupert the Humble']);
-    expect(vendorLine(options[0])).toEqual({ name: 'Rupert the Humble', zone: 'Altdorf', more: 0 });
+    expect(vendorLine(options[0])).toEqual({ name: 'Rupert the Humble', title: null, zone: 'Altdorf', more: 0 });
     expect(options[1].vendors.map((vendor) => vendor.name)).toEqual([
       'Helgayaga Stoneheart',
       'Malnourished Margaret',
     ]);
     expect(vendorLine(options[1])).toEqual({
       name: 'Helgayaga Stoneheart',
+      title: null,
       zone: 'Karaz-a-Karak Middle Deeps',
       more: 1,
     });
+  });
+
+  it('keeps a plain soldBy title and title-cases a leftover enum token', () => {
+    const [option] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [],
+      soldBy: [
+        seller('Ironguard Grunna', 'ORDER', 'Karaz-a-Karak', 'Annihilator Armor Quartermaster'),
+        seller('Ironguard Grunna', 'ORDER', 'Altdorf', 'WEAPON_MERCHANT'),
+      ],
+    }]);
+    expect(option.vendors[0].title).toBe('Annihilator Armor Quartermaster');
+    expect(vendorLine(option)).toEqual({
+      name: 'Ironguard Grunna',
+      title: 'Annihilator Armor Quartermaster',
+      zone: 'Karaz-a-Karak, Altdorf',
+      more: 0,
+    });
+
+    const [legacy] = normalizeVendorNodes([{
+      price: 0,
+      requiredItems: [],
+      soldBy: [seller('Rupert the Humble', 'ORDER', 'Altdorf', '  WEAPON_MERCHANT  ')],
+    }]);
+    expect(legacy.vendors[0].title).toBe('Weapon Merchant');
+    expect(vendorLine(legacy)?.title).toBe('Weapon Merchant');
   });
 
   it('drops an other-realm-only price when this realm or a neutral vendor sells another way', () => {
@@ -346,6 +446,57 @@ describe('loadout totals', () => {
     expect(total.unpriced.map((entry) => entry.itemName)).toEqual(['Icon of the Assailant', 'Bloodrage Talisman']);
     expect(total.alternatives).toEqual(['Bloodlust']);
     expect(total.rows.find((row) => row.itemName === 'Still Loading')?.pending).toBe(true);
+  });
+
+  it('counts War Crest for Warlord pieces instead of the Aged trade-in', () => {
+    const options = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [material('435116', 'Aged Warlord Greathelm', 1)],
+        soldBy: [seller('Grim Rhyn-Maraz', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 1500)],
+        soldBy: [seller('Grim Rhyn-Maraz', 'ORDER', 'Altdorf')],
+      },
+    ]);
+    const total = aggregateLoadoutCost([{
+      slotLabel: 'Helm',
+      itemId: '436633',
+      itemName: 'Warlord Greathelm',
+      error: false,
+      options,
+    }]);
+    expect(total.currencies.map((stack) => [stack.name, stack.count])).toEqual([['War Crest', 1500]]);
+    expect(total.materials).toEqual([]);
+    expect(total.alternatives).toEqual(['Warlord Greathelm']);
+    expect(total.rows[0].option?.components[0].name).toBe('War Crest');
+  });
+
+  it('does not zero a loadout total when an empty listing sits beside a War Crest price', () => {
+    const options = normalizeVendorNodes([
+      {
+        price: 0,
+        requiredItems: [],
+        soldBy: [seller('Placeholder Quartermaster', 'ORDER', 'Altdorf')],
+      },
+      {
+        price: 0,
+        requiredItems: [currency('208470', 'War Crest', 500)],
+        soldBy: [seller('Solveig Kvinn-Zul', 'ORDER', 'Altdorf')],
+      },
+    ]);
+    const total = aggregateLoadoutCost([{
+      slotLabel: 'Boots',
+      itemId: '434912',
+      itemName: 'Invader Steadkeeps',
+      error: false,
+      options,
+    }]);
+    expect(total.currencies.map((stack) => [stack.name, stack.count])).toEqual([['War Crest', 500]]);
+    expect(total.pricedCount).toBe(1);
+    expect(total.money).toBe(0);
   });
 
   it('orders compare columns with War Crest first and bolds the lower positive price', () => {

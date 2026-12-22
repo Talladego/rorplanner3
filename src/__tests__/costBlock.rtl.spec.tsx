@@ -4,7 +4,13 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CostBlock from '../components/tooltip/CostBlock';
 import LoadoutCostPanel from '../components/panels/LoadoutCostPanel';
-import { resetItemCostsForTests, seedItemCostsForTests, type CostOption } from '../services/loadout/itemCosts';
+import {
+  normalizeVendorNodes,
+  resetItemCostsForTests,
+  seedItemCostsForTests,
+  type CostOption,
+  type RawVendorNode,
+} from '../services/loadout/itemCosts';
 import { useLoadoutStore } from '../store/loadout/loadoutStore';
 import { createInitialLoadout, initialStats } from '../store/loadout/state';
 import { Career, EquipSlot } from '../types';
@@ -52,6 +58,28 @@ describe('tooltip cost section', () => {
     expect(screen.queryByText('Destruction Quartermaster')).not.toBeInTheDocument();
   });
 
+  it('shows a plain vendor title without splitting it into letters', () => {
+    seedItemCostsForTests({
+      helm: {
+        status: 'ready',
+        options: [option({
+          money: 0,
+          components: [],
+          vendors: [{
+            name: 'Ironguard Grunna',
+            realm: 'ORDER',
+            zones: ['Karaz-a-Karak'],
+            title: 'Annihilator Armor Quartermaster',
+          }],
+        })],
+      },
+    });
+    render(<CostBlock itemId="helm" realm="ORDER" />);
+    expect(screen.getByText('Ironguard Grunna')).toBeInTheDocument();
+    expect(screen.getByText(/Annihilator Armor Quartermaster/)).toBeInTheDocument();
+    expect(screen.queryByText(/A n n i h i l a t o r/)).not.toBeInTheDocument();
+  });
+
   it('numbers alternatives and marks the option counted in the total', () => {
     seedItemCostsForTests({
       bloodlust: {
@@ -79,6 +107,45 @@ describe('tooltip cost section', () => {
     expect(screen.getByText('or')).toBeInTheDocument();
     expect(screen.getByText('40')).toBeInTheDocument();
     expect(screen.getByText('+1 more')).toBeInTheDocument();
+  });
+
+  it('counts War Crest in the total and still shows the Aged trade-in as an alternate', () => {
+    const soldBy: NonNullable<RawVendorNode['soldBy']> = [{
+      name: 'Grim Rhyn-Maraz',
+      realm: 'ORDER',
+      spawns: [{ zone: { name: 'Altdorf' } }],
+    }];
+    seedItemCostsForTests({
+      helm: {
+        status: 'ready',
+        options: normalizeVendorNodes([
+          {
+            price: 0,
+            requiredItems: [{
+              count: 1,
+              item: { id: '435116', name: 'Aged Warlord Greathelm', type: 'HEAVY_ARMOR', iconUrl: '/aged.png' },
+            }],
+            soldBy,
+          },
+          {
+            price: 0,
+            requiredItems: [{
+              count: 1500,
+              item: { id: '208470', name: 'War Crest', type: 'CURRENCY', iconUrl: '/crest.png' },
+            }],
+            soldBy,
+          },
+        ]),
+      },
+    });
+    render(<CostBlock itemId="helm" realm="ORDER" />);
+    expect(screen.getByText('2 ways to buy')).toBeInTheDocument();
+    expect(screen.getByText('War Crest')).toBeInTheDocument();
+    expect(screen.getByText('1,500')).toBeInTheDocument();
+    expect(screen.getByText('in total')).toBeInTheDocument();
+    expect(screen.getByText('or')).toBeInTheDocument();
+    expect(screen.getByText('Aged Warlord Greathelm')).toBeInTheDocument();
+    expect(screen.getByText('trade-in')).toBeInTheDocument();
   });
 
   it('tags a non-currency requirement as a trade-in', () => {

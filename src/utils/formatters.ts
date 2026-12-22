@@ -88,6 +88,21 @@ export function formatEnumValue(value: string): string {
   return formatScreamingSnakeCase(value);
 }
 
+/** Legacy `CreatureTitle` tokens were `WEAPON_MERCHANT`. The API now sends a display string. */
+const LEGACY_CREATURE_TITLE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
+
+/**
+ * Vendor titles are plain strings ("Annihilator Armor Quartermaster").
+ * Keep that text as written. Only a leftover enum token is title-cased.
+ */
+export function formatVendorTitle(title: string | null | undefined): string | null {
+  if (typeof title !== 'string') return null;
+  const trimmed = title.trim();
+  if (!trimmed) return null;
+  if (LEGACY_CREATURE_TITLE.test(trimmed)) return formatScreamingSnakeCase(trimmed);
+  return trimmed;
+}
+
 /**
  * Formats equipment slot names for display.
  * @param slot - The equipment slot enum value

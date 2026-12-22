@@ -1,7 +1,6 @@
-query GetTalismans($first: Int, $after: String, $last: Int, $before: String, $hasStats: [Stat!], $where: ItemFilterInput) {
+query GetTalismans($first: Int, $after: String, $last: Int, $before: String, $where: ItemFilterInput) {
   items(
     where: $where,
-    hasStats: $hasStats,
     first: $first,
     after: $after,
     last: $last,
